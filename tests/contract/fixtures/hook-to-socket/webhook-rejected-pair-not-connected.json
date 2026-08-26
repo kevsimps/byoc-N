@@ -1,0 +1,7 @@
+{
+  "status": 404,
+  "result": "rejected",
+  "pairId": "lab_pair_01",
+  "eventId": null,
+  "reasonCode": "PAIR_NOT_CONNECTED"
+}

@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "id": "Y2lzY29zcGFyazovL3VzL1BFT1BMRS8yNDlmNzRkOS1kZjQ5LTQ3ODUtODM3NS02ZjE2N2E1YTM2MzI",
+      "emails": ["customer@example.com"],
+      "displayName": "Customer Name",
+      "firstName": "Customer",
+      "lastName": "Name",
+      "type": "person",
+      "status": "active"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "origin": { "id": "customer@example.com", "name": "Customer Name" },
+  "destination": { "id": "support@channel.biz", "type": "businessAddress" },
+  "channelType": "customMessaging",
+  "channel": "my-custom-channel",
+  "channelParams": {
+    "type": "text",
+    "message": {
+      "aliasId": "90a896bc-5eb5-4d15-8e11-f62e99751c21",
+      "text": "Hello, I need help with my order.",
+      "timestamp": 1779785508649
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "8be34eb4-d64f-4552-96cc-c9b6e73063c2",
+  "specversion": "1.0",
+  "type": "task:failed",
+  "source": "/com/cisco/wxcc/ed9357d0-3f5d-4c6a-a4fd-222222222222",
+  "comciscoorgid": "cb5901fb-ab66-4377-a7bc-5f0b21896952",
+  "comciscotimestamp": 1779785508649,
+  "datacontenttype": "application/json",
+  "data": {
+    "taskId": "044ea619-a0ad-41a3-9ed9-c2563a9bd6b7",
+    "origin": "customer@example.com",
+    "destination": "support@channel.biz",
+    "direction": "INBOUND",
+    "channel": "my-custom-channel",
+    "channelType": "customMessaging",
+    "mediaMgr": "digitalmm",
+    "reason": "CONVERSATION_ALREADY_OPEN",
+    "errorMessage": "Conversation is already open with task id ab4ea619-a1ad-33a3-aed9-c2563a9bd6cc",
+    "failureType": "failed",
+    "createdTime": 1779785508649
+  }
+}

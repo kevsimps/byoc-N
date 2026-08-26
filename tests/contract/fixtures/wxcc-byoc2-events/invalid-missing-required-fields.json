@@ -1,0 +1,14 @@
+{
+  "id": "9a8b7c6d-0000-0000-0000-000000000009",
+  "specversion": "1.0",
+  "type": "task:new",
+  "comciscoorgid": "cb5901fb-ab66-4377-a7bc-5f0b21896952",
+  "comciscotimestamp": 1779785508649,
+  "datacontenttype": "application/json",
+  "data": {
+    "origin": "customer@example.com",
+    "destination": "support@channel.biz",
+    "channel": "my-custom-channel",
+    "channelType": "customMessaging"
+  }
+}

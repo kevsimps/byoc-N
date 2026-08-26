@@ -1,0 +1,28 @@
+{
+  "id": "01de1010-a89c-4f3f-9dc1-9497164d3268",
+  "specversion": "1.0",
+  "type": "task-message:appended",
+  "source": "/com/cisco/wxcc/15858e1d-5059-45fd-aee1-fc314c42a790",
+  "comciscoorgid": "cb5901fb-ab66-4377-a7bc-5f0b21896952",
+  "comciscotimestamp": 1779785486332,
+  "datacontenttype": "application/json",
+  "data": {
+    "taskId": "044ea619-a0ad-41a3-9ed9-c2563a9bd6b7",
+    "origin": "customer@example.com",
+    "destination": "support@channel.biz",
+    "messageDirection": "OUTBOUND",
+    "senderType": "system",
+    "channelType": "customMessaging",
+    "channel": "my-custom-channel",
+    "channelParams": {
+      "type": "text",
+      "message": {
+        "aliasId": "4690d7d9-b1a7-4e5b-9568-ca867a26eb49",
+        "text": "Thanks for contacting support. Please share your order number so we can help further.",
+        "timestamp": 1779760284456
+      }
+    },
+    "reason": null,
+    "errorMessage": null
+  }
+}

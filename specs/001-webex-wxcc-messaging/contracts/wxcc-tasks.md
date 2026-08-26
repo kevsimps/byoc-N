@@ -53,3 +53,11 @@ The path parameter is an official UUID. The request body is the official `TaskMe
 
 Successful acceptance is `202`; failure responses include `400`, `401`, `403`, `429`, and
 `500`. Exact field constraints must be read from the pinned OpenAPI source before coding.
+
+## Post-Implementation Audit (2026-08-26)
+
+Implemented in `src/integrations/wxcc/tasks.ts`: `createTask()` sends exactly the documented
+`CreateTaskRequestV2` shape (`origin`, `destination`, `channelType`, `channel`,
+`channelParams.type: "text"`, `channelParams.message`) and requires a `201` before reading
+`data.id`; `appendTaskMessage()` sends exactly the documented `TaskMessageRequest` shape and
+requires a `202`. No local or lab-only fields were added; no discrepancies found.

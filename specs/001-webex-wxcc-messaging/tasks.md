@@ -16,11 +16,11 @@ acceptance validation.
 
 **Purpose**: Initialize the Node.js 26 TypeScript service and required repository structure.
 
-- [ ] T001 Create the Node.js 26 TypeScript project files, package scripts, and source/test directories in `package.json`, `tsconfig.json`, `src/`, and `tests/`
-- [ ] T002 [P] Create the service-organized tenant configuration template in `.env.example` with one canonical variable per Webex, WxCC, bridge, and runtime requirement
-- [ ] T003 [P] Add `.env` and generated secret protection rules to `.gitignore`
-- [ ] T004 [P] Create `deviations.md` with every lab-versus-published-schema difference, owner, approval status, and resolution; obtain explicit approval before any endpoint implementation
-- [ ] T005 [P] Add contract fixture directories under `tests/contract/fixtures/`, pin the official Webex, WxCC, BYOC2, and bridge schema sources, and validate the fixtures before any endpoint implementation
+- [X] T001 Create the Node.js 26 TypeScript project files, package scripts, and source/test directories in `package.json`, `tsconfig.json`, `src/`, and `tests/`
+- [X] T002 [P] Create the service-organized tenant configuration template in `.env.example` with one canonical variable per Webex, WxCC, bridge, and runtime requirement
+- [X] T003 [P] Add `.env` and generated secret protection rules to `.gitignore`
+- [X] T004 [P] Create `deviations.md` with every lab-versus-published-schema difference, owner, approval status, and resolution; obtain explicit approval before any endpoint implementation
+- [X] T005 [P] Add contract fixture directories under `tests/contract/fixtures/`, pin the official Webex, WxCC, BYOC2, and bridge schema sources, and validate the fixtures before any endpoint implementation
 
 ---
 
@@ -31,16 +31,16 @@ contract loading before any story-specific behavior.
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T006 [P] Implement `.env` loading, required-variable validation, and redacted configuration errors in `src/config/index.ts`
-- [ ] T007 [P] Implement HTTPS root validation with optional service subdomains and no path, query, or fragment plus secure websocket-root validation in `src/config/root-url.ts`
-- [ ] T008 [P] Implement JSON structured logging with timestamp, operation, outcome, identifiers, and redacted error context in `src/observability/logger.ts`
-- [ ] T009 [P] Implement stable event/message deduplication with latest-1,000-per-conversation FIFO eviction in `src/state/idempotency.ts`
-- [ ] T010 [P] Implement the in-memory `Map` keyed by Webex conversation ID and lifecycle transition helpers in `src/state/conversation-store.ts`
-- [ ] T011 [P] Implement official-schema loading and validation utilities for JSON fixtures/contracts in `src/contracts/validator.ts`
-- [ ] T012 [P] Implement static Webex bot-token authorization and redaction-safe request headers in `src/integrations/webex/auth.ts`
-- [ ] T013 [P] Implement WxCC refresh-token access-token acquisition and secure replacement-token handling in `src/integrations/wxcc/auth.ts`
-- [ ] T014 Add foundational unit tests for configuration, root URL validation, redaction, pending/open/closed/noticeSent/failed state transitions, 1,000-ID FIFO eviction, canonical log keys, and schema validation in `tests/unit/config.test.ts`, `tests/unit/state.test.ts`, and `tests/unit/validator.test.ts`
-- [ ] T015 Add the service bootstrap, readiness state, graceful shutdown, and top-level error boundary in `src/index.ts`
+- [X] T006 [P] Implement `.env` loading, required-variable validation, and redacted configuration errors in `src/config/index.ts`
+- [X] T007 [P] Implement HTTPS root validation with optional service subdomains and no path, query, or fragment plus secure websocket-root validation in `src/config/root-url.ts`
+- [X] T008 [P] Implement JSON structured logging with timestamp, operation, outcome, identifiers, and redacted error context in `src/observability/logger.ts`
+- [X] T009 [P] Implement stable event/message deduplication with latest-1,000-per-conversation FIFO eviction in `src/state/idempotency.ts`
+- [X] T010 [P] Implement the in-memory `Map` keyed by Webex conversation ID and lifecycle transition helpers in `src/state/conversation-store.ts`
+- [X] T011 [P] Implement official-schema loading and validation utilities for JSON fixtures/contracts in `src/contracts/validator.ts`
+- [X] T012 [P] Implement static Webex bot-token authorization and redaction-safe request headers in `src/integrations/webex/auth.ts`
+- [X] T013 [P] Implement WxCC refresh-token access-token acquisition and secure replacement-token handling in `src/integrations/wxcc/auth.ts`
+- [X] T014 Add foundational unit tests for configuration, root URL validation, redaction, pending/open/closed/noticeSent/failed state transitions, 1,000-ID FIFO eviction, canonical log keys, and schema validation in `tests/unit/config.test.ts`, `tests/unit/state.test.ts`, and `tests/unit/validator.test.ts`
+- [X] T015 Add the service bootstrap, readiness state, graceful shutdown, and top-level error boundary in `src/index.ts`
 
 **Checkpoint**: Foundation ready; user story implementation can proceed independently.
 
@@ -56,19 +56,19 @@ message retrieval, identity mapping, exactly one `POST /v2/tasks`, and structure
 
 ### Tests for User Story 1
 
-- [ ] T016 [P] [US1] Add Webex message retrieval contract fixtures and tests for `GET /v1/messages/{messageId}` in `tests/contract/webex-messaging.test.ts`
-- [ ] T017 [P] [US1] Add Webex people lookup contract fixtures and tests for `GET /v1/people?email={email}` in `tests/contract/webex-people.test.ts`
-- [ ] T018 [P] [US1] Add WxCC create-task contract fixtures and tests for `POST /v2/tasks` with `CreateTaskRequestV2` in `tests/contract/wxcc-create-task.test.ts`
-- [ ] T019 [P] [US1] Add inbound-message integration tests for retrieval, person mapping, task creation, rejection, and structured logs in `tests/integration/create-task.test.ts`
+- [X] T016 [P] [US1] Add Webex message retrieval contract fixtures and tests for `GET /v1/messages/{messageId}` in `tests/contract/webex-messaging.test.ts`
+- [X] T017 [P] [US1] Add Webex people lookup contract fixtures and tests for `GET /v1/people?email={email}` in `tests/contract/webex-people.test.ts`
+- [X] T018 [P] [US1] Add WxCC create-task contract fixtures and tests for `POST /v2/tasks` with `CreateTaskRequestV2` in `tests/contract/wxcc-create-task.test.ts`
+- [X] T019 [P] [US1] Add inbound-message integration tests for retrieval, person mapping, task creation, rejection, and structured logs in `tests/integration/create-task.test.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T020 [P] [US1] Implement Webex message retrieval using the exact endpoint/source comments from `specs/001-webex-wxcc-messaging/contracts/webex-messaging.md` in `src/integrations/webex/messages.ts`
-- [ ] T021 [P] [US1] Implement Webex person lookup and `personEmail`/`displayName` extraction using `specs/001-webex-wxcc-messaging/contracts/webex-people.md` in `src/integrations/webex/people.ts`
-- [ ] T022 [US1] Implement text-only `CreateTaskRequestV2` construction without local or lab-only fields in `src/integrations/wxcc/tasks.ts`
-- [ ] T023 [US1] Implement inbound Webex event validation, message retrieval, sender resolution, and create-task orchestration in `src/messaging/inbound-webex.ts`
-- [ ] T024 [US1] Implement task creation response handling, provisional task state, and failure logging in `src/messaging/task-lifecycle.ts`
-- [ ] T025 [US1] Wire the User Story 1 flow into the service bootstrap and readiness-safe event dispatcher in `src/index.ts`
+- [X] T020 [P] [US1] Implement Webex message retrieval using the exact endpoint/source comments from `specs/001-webex-wxcc-messaging/contracts/webex-messaging.md` in `src/integrations/webex/messages.ts`
+- [X] T021 [P] [US1] Implement Webex person lookup and `personEmail`/`displayName` extraction using `specs/001-webex-wxcc-messaging/contracts/webex-people.md` in `src/integrations/webex/people.ts`
+- [X] T022 [US1] Implement text-only `CreateTaskRequestV2` construction without local or lab-only fields in `src/integrations/wxcc/tasks.ts`
+- [X] T023 [US1] Implement inbound Webex event validation, message retrieval, sender resolution, and create-task orchestration in `src/messaging/inbound-webex.ts`
+- [X] T024 [US1] Implement task creation response handling, provisional task state, and failure logging in `src/messaging/task-lifecycle.ts`
+- [X] T025 [US1] Wire the User Story 1 flow into the service bootstrap and readiness-safe event dispatcher in `src/index.ts`
 
 **Checkpoint**: User Story 1 is independently functional and demonstrates the MVP.
 
@@ -83,15 +83,15 @@ verify one official append request and no task creation.
 
 ### Tests for User Story 2
 
-- [ ] T026 [P] [US2] Add WxCC task-message contract fixtures and tests for `POST /v2/tasks/{taskId}/messages` with `TaskMessageRequest` in `tests/contract/wxcc-task-message.test.ts`
-- [ ] T027 [P] [US2] Add open-task, duplicate-event, and append-failure integration tests in `tests/integration/append-task-message.test.ts`
+- [X] T026 [P] [US2] Add WxCC task-message contract fixtures and tests for `POST /v2/tasks/{taskId}/messages` with `TaskMessageRequest` in `tests/contract/wxcc-task-message.test.ts`
+- [X] T027 [P] [US2] Add open-task, duplicate-event, and append-failure integration tests in `tests/integration/append-task-message.test.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T028 [US2] Implement official text-only `TaskMessageRequest` construction and append response handling in `src/integrations/wxcc/tasks.ts`
-- [ ] T029 [US2] Implement open-task routing, message-ID idempotency, and append orchestration in `src/messaging/inbound-webex.ts`
-- [ ] T030 [US2] Process inbound `task-message:appended` and `task-message:append-failed` events to update state and log outcomes in `src/messaging/wxcc-events.ts`
-- [ ] T031 [US2] Add append success, append failure, and duplicate-decision structured logs in `src/messaging/task-lifecycle.ts`
+- [X] T028 [US2] Implement official text-only `TaskMessageRequest` construction and append response handling in `src/integrations/wxcc/tasks.ts`
+- [X] T029 [US2] Implement open-task routing, message-ID idempotency, and append orchestration in `src/messaging/inbound-webex.ts`
+- [X] T030 [US2] Process inbound `task-message:appended` and `task-message:append-failed` events to update state and log outcomes in `src/messaging/wxcc-events.ts`
+- [X] T031 [US2] Add append success, append failure, and duplicate-decision structured logs in `src/messaging/task-lifecycle.ts`
 
 **Checkpoint**: User Stories 1 and 2 both work independently.
 
@@ -107,17 +107,17 @@ zero mutation for the first, one new task for the second, and zero Webex sends f
 
 ### Tests for User Story 3
 
-- [ ] T032 [P] [US3] Add Webex send-message contract fixtures and tests for `POST /v1/messages` in `tests/contract/webex-send-message.test.ts`
-- [ ] T033 [P] [US3] Add BYOC2 inbound/outbound lifecycle and task-message schema fixtures/tests in `tests/contract/wxcc-byoc2-events.test.ts`
-- [ ] T034 [P] [US3] Add closure, fixed-notice, new-task, and outbound-ignore integration tests in `tests/integration/closed-and-outbound.test.ts`
+- [X] T032 [P] [US3] Add Webex send-message contract fixtures and tests for `POST /v1/messages` in `tests/contract/webex-send-message.test.ts`
+- [X] T033 [P] [US3] Add BYOC2 inbound/outbound lifecycle and task-message schema fixtures/tests in `tests/contract/wxcc-byoc2-events.test.ts`
+- [X] T034 [P] [US3] Add closure, fixed-notice, new-task, and outbound-ignore integration tests in `tests/integration/closed-and-outbound.test.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T035 [US3] Implement delivery of the exact fixed notice `This chat has ended. Send another message to start a new chat.` using the official Webex Message request schema in `src/integrations/webex/messages.ts`
-- [ ] T036 [US3] Implement inbound WxCC lifecycle schema validation, direction selection, `task:ended`, `task:new`, and `task:failed` transitions in `src/messaging/wxcc-events.ts`
-- [ ] T037 [US3] Implement closed-conversation notice state and next-message new-task behavior, including pending/failed safeguards, in `src/messaging/inbound-webex.ts`
-- [ ] T038 [US3] Enforce outbound lifecycle/task-message ignore behavior and prevent Webex echo sends in `src/messaging/wxcc-events.ts`
-- [ ] T039 [US3] Add structured logs for closure, notice delivery, inbound/outbound decisions, and schema rejection in `src/messaging/task-lifecycle.ts`
+- [X] T035 [US3] Implement delivery of the exact fixed notice `This chat has ended. Send another message to start a new chat.` using the official Webex Message request schema in `src/integrations/webex/messages.ts`
+- [X] T036 [US3] Implement inbound WxCC lifecycle schema validation, direction selection, `task:ended`, `task:new`, and `task:failed` transitions in `src/messaging/wxcc-events.ts`
+- [X] T037 [US3] Implement closed-conversation notice state and next-message new-task behavior, including pending/failed safeguards, in `src/messaging/inbound-webex.ts`
+- [X] T038 [US3] Enforce outbound lifecycle/task-message ignore behavior and prevent Webex echo sends in `src/messaging/wxcc-events.ts`
+- [X] T039 [US3] Add structured logs for closure, notice delivery, inbound/outbound decisions, and schema rejection in `src/messaging/task-lifecycle.ts`
 
 **Checkpoint**: All task lifecycle and direction rules are independently testable.
 
@@ -133,15 +133,15 @@ exercise disconnect/reconnect, and verify only one handled matching event.
 
 ### Tests for User Story 4
 
-- [ ] T040 [P] [US4] Add hook-to-socket envelope, webhook response, rejection, and pair-ID contract tests in `tests/contract/hook-to-socket.test.ts`
-- [ ] T041 [P] [US4] Add bridge connection, readiness, FIFO, mismatch, disconnect, reconnect, and replay-behavior integration tests in `tests/integration/bridge.test.ts`
+- [X] T040 [P] [US4] Add hook-to-socket envelope, webhook response, rejection, and pair-ID contract tests in `tests/contract/hook-to-socket.test.ts`
+- [X] T041 [P] [US4] Add bridge connection, readiness, FIFO, mismatch, disconnect, reconnect, and replay-behavior integration tests in `tests/integration/bridge.test.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T042 [US4] Implement pair-scoped websocket connection, envelope parsing, pair validation, FIFO dispatch, and bounded reconnect in `src/integrations/bridge/socket.ts`
-- [ ] T043 [US4] Implement bridge webhook producer with URL encoding, accepted-response validation, documented rejection handling, and correlation logs in `src/integrations/bridge/webhook.ts`
-- [ ] T044 [US4] Wire bridge readiness and event dispatch into `src/index.ts` without assuming replay after disconnect
-- [ ] T045 [US4] Add bridge connection-state, event-ID, response-status, takeover, malformed-envelope, and reconnect structured logs in `src/integrations/bridge/observability.ts`
+- [X] T042 [US4] Implement pair-scoped websocket connection, envelope parsing, pair validation, FIFO dispatch, and bounded reconnect in `src/integrations/bridge/socket.ts`
+- [X] T043 [US4] Implement bridge webhook producer with URL encoding, accepted-response validation, documented rejection handling, and correlation logs in `src/integrations/bridge/webhook.ts`
+- [X] T044 [US4] Wire bridge readiness and event dispatch into `src/index.ts` without assuming replay after disconnect
+- [X] T045 [US4] Add bridge connection-state, event-ID, response-status, takeover, malformed-envelope, and reconnect structured logs in `src/integrations/bridge/observability.ts`
 
 **Checkpoint**: The service operates end-to-end through the governed bridge contract.
 
@@ -151,13 +151,13 @@ exercise disconnect/reconnect, and verify only one handled matching event.
 
 **Purpose**: Close documentation, security, audit, and acceptance gaps across all stories.
 
-- [ ] T046 [P] Audit all external contract artifacts under `specs/001-webex-wxcc-messaging/contracts/` against the implementation and record any post-implementation corrections without weakening the pre-implementation gate
-- [ ] T047 [P] Audit `deviations.md` for complete approval and resolution evidence and block release if any entry lacks the required pre-implementation sign-off
-- [ ] T048 [P] Add `.env.example` validation tests proving service grouping and one canonical template variable per tenant-specific requirement in `tests/unit/config-template.test.ts`
-- [ ] T049 [P] Add security tests proving credentials, tokens, and refresh tokens are absent from logs, errors, fixtures, and artifacts in `tests/unit/secret-redaction.test.ts`
-- [ ] T050 Run the complete targeted unit, contract, and integration test suite, verify every API call and significant decision emits one canonical structured log record, and resolve failures in `tests/`
-- [ ] T051 Run `npm audit --audit-level=moderate` and remediate or defer any Medium-or-higher findings before merge
-- [ ] T052 Run all validation scenarios in `specs/001-webex-wxcc-messaging/quickstart.md` and record the verified outcomes in the release evidence
+- [X] T046 [P] Audit all external contract artifacts under `specs/001-webex-wxcc-messaging/contracts/` against the implementation and record any post-implementation corrections without weakening the pre-implementation gate
+- [X] T047 [P] Audit `deviations.md` for complete approval and resolution evidence and block release if any entry lacks the required pre-implementation sign-off
+- [X] T048 [P] Add `.env.example` validation tests proving service grouping and one canonical template variable per tenant-specific requirement in `tests/unit/config-template.test.ts`
+- [X] T049 [P] Add security tests proving credentials, tokens, and refresh tokens are absent from logs, errors, fixtures, and artifacts in `tests/unit/secret-redaction.test.ts`
+- [X] T050 Run the complete targeted unit, contract, and integration test suite, verify every API call and significant decision emits one canonical structured log record, and resolve failures in `tests/`
+- [X] T051 Run `npm audit --audit-level=moderate` and remediate or defer any Medium-or-higher findings before merge
+- [X] T052 Run all validation scenarios in `specs/001-webex-wxcc-messaging/quickstart.md` and record the verified outcomes in the release evidence
 
 ---
 

@@ -21,3 +21,10 @@ send fixed text. The official request supports destination fields such as `roomI
 The response is the official `Message` schema.
 
 All endpoint URLs and this source link MUST appear in the corresponding source-code comments.
+
+## Post-Implementation Audit (2026-08-26)
+
+Implemented exactly as specified above in `src/integrations/webex/messages.ts`:
+`getMessage()` calls `GET {apiRootUrl}/v1/messages/{messageId}` and reads only `id`, `roomId`,
+`personEmail`, `text`, and `created`; `sendMessage()` calls `POST {apiRootUrl}/v1/messages` with
+only `roomId` and `text`. No discrepancies found; no `deviations.md` entry required.

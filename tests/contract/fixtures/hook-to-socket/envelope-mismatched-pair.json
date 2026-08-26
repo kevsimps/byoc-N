@@ -1,0 +1,11 @@
+{
+  "pairId": "unexpected_other_pair",
+  "eventId": "evt_01J0000000000000000000C3",
+  "receivedAt": "2026-08-26T12:06:00Z",
+  "contentType": "application/json",
+  "payload": {
+    "resource": "messages",
+    "event": "created",
+    "data": { "id": "irrelevant" }
+  }
+}

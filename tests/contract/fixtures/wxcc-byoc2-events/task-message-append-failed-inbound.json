@@ -1,0 +1,23 @@
+{
+  "id": "64ab4f4a-5c93-4339-b325-3878f289a88f",
+  "specversion": "1.0",
+  "type": "task-message:append-failed",
+  "source": "/com/cisco/wxcc/ed9357d0-3f5d-4c6a-a4fd-333333333333",
+  "comciscoorgid": "cb5901fb-ab66-4377-a7bc-5f0b21896952",
+  "comciscotimestamp": 1779785508649,
+  "datacontenttype": "application/json",
+  "data": {
+    "taskId": "044ea619-a0ad-41a3-9ed9-c2563a9bd6b7",
+    "direction": "INBOUND",
+    "messageDirection": "INBOUND",
+    "channelType": "customMessaging",
+    "channel": "my-custom-channel",
+    "origin": "customer@example.com",
+    "destination": "support@channel.biz",
+    "createdTime": 1779785508649,
+    "eventDetails": null,
+    "channelParams": null,
+    "reason": "INVALID_CONTENT",
+    "errorMessage": "The maximum number of attachments allowed is 1."
+  }
+}

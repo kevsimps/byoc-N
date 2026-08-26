@@ -19,3 +19,11 @@ matching `pairId`, and bridge `eventId`. Handle documented rejection codes witho
 failure or unsafe unchanged retries.
 
 The envelope preserves `pairId`, `eventId`, `receivedAt`, `contentType`, and `payload`.
+
+## Post-Implementation Audit (2026-08-26)
+
+Implemented in `src/integrations/bridge/socket.ts` (socket consumer: pair-ID validation,
+connect-before-ready, FIFO dispatch via a chained promise queue, bounded exponential-backoff
+reconnect, no assumed replay) and `src/integrations/bridge/webhook.ts` (webhook producer: exact
+URL construction, status+`result` validation, documented rejection surfacing). No
+discrepancies found.

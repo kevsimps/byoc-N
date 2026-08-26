@@ -1,0 +1,11 @@
+{
+  "mediaType": "customMessaging",
+  "channelParams": {
+    "type": "text",
+    "message": {
+      "aliasId": "5c1a2f10-8f2f-4e2a-9d29-7a3c7d1a1234",
+      "text": "I have more details to share.",
+      "timestamp": 1779785600000
+    }
+  }
+}

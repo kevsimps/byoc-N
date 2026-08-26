@@ -1,0 +1,30 @@
+{
+  "id": "4c2c4890-8a36-4dcc-9702-4c3a4aa1dc51",
+  "specversion": "1.0",
+  "type": "task-message:appended",
+  "source": "/com/cisco/wxcc/ed9357d0-3f5d-4c6a-a4fd-111111111111",
+  "comciscoorgid": "cb5901fb-ab66-4377-a7bc-5f0b21896952",
+  "comciscotimestamp": 1779785508649,
+  "datacontenttype": "application/json",
+  "data": {
+    "taskId": "044ea619-a0ad-41a3-9ed9-c2563a9bd6b7",
+    "direction": "INBOUND",
+    "messageDirection": "INBOUND",
+    "channelType": "customMessaging",
+    "channel": "my-custom-channel",
+    "origin": "customer@example.com",
+    "destination": "support@channel.biz",
+    "createdTime": 1779785508649,
+    "eventDetails": "Appended Message to chat successfully.",
+    "channelParams": {
+      "type": "text",
+      "message": {
+        "aliasId": "90a896bc-5eb5-4d15-8e11-f62e99751c21",
+        "text": "I have more details to share about my order.",
+        "timestamp": 1779785508649
+      }
+    },
+    "reason": null,
+    "errorMessage": null
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "webex-wxcc-messaging-middleware",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bring-your-own custom messaging middleware connecting Webex Messaging (bot account) to Webex Contact Center through the lab hook-to-socket bridge.",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "start": "node src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test",
+    "test:unit": "node --test tests/unit/*.test.ts",
+    "test:contract": "node --test tests/contract/*.test.ts",
+    "test:integration": "node --test tests/integration/*.test.ts",
+    "audit": "npm audit --audit-level=moderate"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}
