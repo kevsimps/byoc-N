@@ -8,6 +8,19 @@
 
 **Input**: User description: "BYOC middleware that connects Webex Messaging (bot account) to Webex Contact Center. Use the attached bring-your-own-custom-messaging-channel.md as the main guide for the business flow and expected behavior. The published OpenAPI specs for Webex and WxCC should be treated as the source of truth for request and response payloads. For all create and update task work, the implementation should match the official /v2/tasks schema as closely as possible and should not invent local payloads, simplified DTOs, or lab-only field names. If a field is not explicitly defined in the official contract, it should not be added. Before writing code, review the official API documentation and record the exact endpoint URLs and source links in code comments. If the business requirements in the lab and the published schema disagree, document that difference in deviations.md and resolve it explicitly before proceeding. Support text-only messaging for this lab. New inbound Webex messages should create a new task in Webex Contact Center when no task is already open for that conversation. Retrieve the message body from the Webex Messages API using the inbound message ID. If a task is already open, subsequent valid messages should be appended to the same task instead of creating a duplicate. If the task is closed, notify the user that the chat has ended and do not append the message to the closed task. If the user sends a new message after closure, a new task should be created. For task creation, map origin.id to the Webex user personEmail and origin.name to the Webex user displayName. All Webex Messaging and WxCC events should pass through the externally hosted hook-to-socket middleware in the lab environment, using the attached hook-to-socket specification as the governing bridge contract. Evaluate all WxCC events against the official BYOC2 schema before processing. Use data.direction for task lifecycle events and data.messageDirection for task-message events to determine whether the payload is inbound or outbound. Only inbound traffic should create or append tasks or trigger a Webex message ingest. Outbound task events should be ignored for echo detection and must not be sent back into the Webex conversation. The Webex bot account should authenticate using a static bot token. The WxCC service account should authenticate using the refresh-token workflow. The application should load configuration from .env and validate required values before processing messages. Keep all credentials and secrets in environment-based configuration and never log them. Restrict root URLs to scheme + top-level domain only. Reject empty, non-text, or malformed payloads without creating or appending tasks. Duplicate or replayed webhook events should be handled idempotently. The implementation should define and maintain contract documentation for all external services, including request and response bodies and payload structures from the official API docs. All task transitions, errors, and significant decisions should be logged in structured JSON with enough identifiers for troubleshooting and auditing."
 
+## Clarifications
+
+### Session 2026-08-26
+
+- Q: How should the middleware persist conversation-to-task state across restarts and coordinate
+  concurrent message deliveries? → A: Single-process memory only.
+- Q: What should the bot send when a user messages a conversation whose Contact Center task is
+  closed? → A: A fixed short end-of-chat notice, then create a new task only on the next
+  message.
+- Q: Should validated root URLs allow service subdomains such as `https://api.example.com`, or
+  only the registrable domain such as `https://example.com`? → A: Allow HTTPS service subdomains
+  with no path.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Start a Contact Center Conversation (Priority: P1)
@@ -72,11 +85,12 @@ they are ignored.
 
 **Acceptance Scenarios**:
 
-1. **Given** the conversation task is closed, **When** a valid inbound message is received,
-   **Then** the middleware does not append to the closed task and notifies the user that the
-   chat has ended.
-2. **Given** the previous conversation is closed, **When** the user sends a new valid message,
-   **Then** a new task is created for the new conversation.
+1. **Given** the conversation task is closed, **When** the first valid inbound message is
+   received, **Then** the middleware does not append to the closed task and sends a fixed short
+   end-of-chat notice without creating a task for that message.
+2. **Given** the previous conversation is closed and the end-of-chat notice was sent, **When**
+   the user sends the next valid message, **Then** a new task is created for the new
+   conversation.
 3. **Given** a WxCC task lifecycle event, **When** `data.direction` is outbound, **Then** it is
    ignored for task creation, appending, and Webex ingest.
 4. **Given** a WxCC task-message event, **When** `data.messageDirection` is outbound, **Then**
@@ -117,7 +131,8 @@ verify one locally handled event; then test disconnect, mismatched pair, and rej
   failed; acceptance alone does not establish an open task.
 - A `CONVERSATION_ALREADY_OPEN` failure MUST preserve the existing task identity when it is
   available rather than creating another task.
-- Missing, invalid, or overly broad root URLs MUST fail configuration validation.
+- Missing, non-HTTPS, path-bearing, query-bearing, fragment-bearing, or otherwise invalid root
+  URLs MUST fail configuration validation.
 - Missing or expired credentials MUST stop message processing and produce a redacted error.
 - Only text messages are in scope; attachments and non-text content MUST be rejected.
 
@@ -131,15 +146,17 @@ verify one locally handled event; then test disconnect, mismatched pair, and rej
   using the inbound message ID before creating or appending a task.
 - **FR-003**: The service MUST process text-only messages and MUST reject empty, non-text, or
   malformed payloads without creating or appending tasks.
-- **FR-004**: The service MUST maintain one conversation state per Webex conversation, including
-  its current Contact Center task identifier and open or closed status.
+- **FR-004**: The service MUST maintain one conversation state per Webex conversation in
+  single-process memory, including its current Contact Center task identifier and open or closed
+  status; restart recovery and multi-instance coordination are out of scope for this lab.
 - **FR-005**: When no task is open, the service MUST create a Contact Center task using the
   official `/v2/tasks` contract, with `origin.id` equal to `personEmail` and `origin.name`
   equal to `displayName`.
 - **FR-006**: When a task is open, the service MUST append the message using the official task
   message contract and MUST NOT create a duplicate task.
-- **FR-007**: When a task is closed, the service MUST notify the Webex user that the chat has
-  ended, MUST NOT append to the closed task, and MUST create a new task for a later new message.
+- **FR-007**: When a task is closed, the service MUST send a fixed short end-of-chat notice for
+  the first valid post-closure message, MUST NOT append that message to the closed task, and
+  MUST create a new task only for the next valid message.
 - **FR-008**: The service MUST validate every WxCC event against the official BYOC2 schema
   before processing it.
 - **FR-009**: The service MUST use `data.direction` to classify task lifecycle events and
@@ -152,8 +169,8 @@ verify one locally handled event; then test disconnect, mismatched pair, and rej
   authenticate through the refresh-token workflow.
 - **FR-013**: The service MUST load configuration from `.env`-compatible environment settings and
   validate all required values before processing any message.
-- **FR-014**: Root URLs MUST be restricted to a scheme and top-level domain only; invalid or
-  overly specific root URLs MUST be rejected.
+- **FR-014**: Root URLs MUST use HTTPS, MAY include a service subdomain, and MUST contain no
+  path, query, or fragment; invalid or overly specific URLs MUST be rejected.
 - **FR-015**: Credentials, access tokens, refresh tokens, and secrets MUST remain in
   environment-based configuration and MUST never appear in logs, errors, or artifacts.
 - **FR-016**: Webhook, bridge, and message processing MUST be idempotent using stable event or
@@ -201,8 +218,9 @@ verify one locally handled event; then test disconnect, mismatched pair, and rej
 - **SC-005**: Operators can correlate every accepted, rejected, failed, and transitioned event
   to a conversation, message, task, or bridge event identifier using structured logs, with no
   credential or token disclosure in the log set.
-- **SC-006**: A closed conversation receives an end-of-chat notice for the first post-closure
-  message, and the next valid new message creates a distinct task in 100% of closure tests.
+- **SC-006**: A closed conversation receives exactly one fixed end-of-chat notice and creates no
+  task for the first post-closure message; the next valid message creates a distinct task in
+  100% of closure tests.
 - **SC-007**: The service reaches ready state only with valid configuration and an active
   required bridge socket, and records each disconnect and reconnect outcome.
 
@@ -216,8 +234,8 @@ verify one locally handled event; then test disconnect, mismatched pair, and rej
   lab guide's examples differ; the `/v2/tasks` contract is the required implementation target.
 - The bot's static token and WxCC refresh-token credentials are provisioned outside source
   control and exposed only through environment-based configuration.
-- Conversation state is retained long enough to recognize open, closed, and replayed events;
-  the implementation will document its retention and recovery behavior during planning.
+- Conversation state is held in single-process memory for this lab and is lost on restart;
+  durable restart recovery and multi-instance coordination are out of scope.
 - Attachments, transcript retrieval, and non-text channels are outside this lab feature.
 - A user-facing end-of-chat notification can be sent through the bot's supported Webex
   Messaging capability.
