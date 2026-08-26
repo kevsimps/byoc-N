@@ -159,6 +159,13 @@ exercise disconnect/reconnect, and verify only one handled matching event.
 - [X] T051 Run `npm audit --audit-level=moderate` and remediate or defer any Medium-or-higher findings before merge
 - [X] T052 Run all validation scenarios in `specs/001-webex-wxcc-messaging/quickstart.md` and record the verified outcomes in the release evidence
 
+## Phase 8: Convergence
+
+- [ ] T053 Implement complete official BYOC2 event schema validation, including nested lifecycle and task-message data fields, before business-field processing per FR-008 and US3/AC5 (contradicts)
+- [ ] T054 Validate successful Webex `POST /v1/messages` response bodies against the official Message response contract and add contract coverage per FR-019 (partial)
+- [ ] T055 Use the official WxCC event `id` for inbound event idempotency while retaining the bridge event ID for correlation logging per FR-016 and the data-model Idempotency decision (partial)
+- [ ] T056 Align Webex message, Webex people, and WxCC response validators and fixtures with the complete published response schemas, or document and test the explicitly accepted validation boundary per FR-019 and Constitution I (partial)
+
 ---
 
 ## Dependencies & Execution Order
