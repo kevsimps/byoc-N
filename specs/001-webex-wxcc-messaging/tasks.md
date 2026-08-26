@@ -161,10 +161,10 @@ exercise disconnect/reconnect, and verify only one handled matching event.
 
 ## Phase 8: Convergence
 
-- [ ] T053 Implement complete official BYOC2 event schema validation, including nested lifecycle and task-message data fields, before business-field processing per FR-008 and US3/AC5 (contradicts)
-- [ ] T054 Validate successful Webex `POST /v1/messages` response bodies against the official Message response contract and add contract coverage per FR-019 (partial)
-- [ ] T055 Use the official WxCC event `id` for inbound event idempotency while retaining the bridge event ID for correlation logging per FR-016 and the data-model Idempotency decision (partial)
-- [ ] T056 Align Webex message, Webex people, and WxCC response validators and fixtures with the complete published response schemas, or document and test the explicitly accepted validation boundary per FR-019 and Constitution I (partial)
+- [X] T053 Implement complete official BYOC2 event schema validation, including nested lifecycle and task-message data fields, before business-field processing per FR-008 and US3/AC5 (contradicts)
+- [X] T054 Validate successful Webex `POST /v1/messages` response bodies against the official Message response contract and add contract coverage per FR-019 (partial)
+- [X] T055 Use the official WxCC event `id` for inbound event idempotency while retaining the bridge event ID for correlation logging per FR-016 and the data-model Idempotency decision (partial)
+- [X] T056 Align Webex message, Webex people, and WxCC response validators and fixtures with the complete published response schemas, or document and test the explicitly accepted validation boundary per FR-019 and Constitution I (partial)
 
 ---
 

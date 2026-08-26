@@ -15,7 +15,7 @@ const fixturesDir = path.join(here, "fixtures", "webex-send-message");
  * specs/001-webex-wxcc-messaging/contracts/webex-messaging.md
  */
 describe("contract: POST /v1/messages (end-of-chat notice)", () => {
-  test("sends only roomId and text using the exact fixed notice string", async () => {
+  test("sends only roomId and text using the exact fixed notice string and returns the validated response", async () => {
     const responseFixture = loadJsonFile(path.join(fixturesDir, "send-message-response.json"));
     let requestedUrl: string | undefined;
     let requestedBody: unknown;
@@ -28,7 +28,7 @@ describe("contract: POST /v1/messages (end-of-chat notice)", () => {
       return new Response(JSON.stringify(responseFixture), { status: 200 });
     }) as typeof fetch;
 
-    await sendMessage({
+    const response = await sendMessage({
       apiRootUrl: "https://webexapis.com",
       botToken: "bot-token-value",
       roomId: "room-1",
@@ -42,10 +42,29 @@ describe("contract: POST /v1/messages (end-of-chat notice)", () => {
       roomId: "room-1",
       text: "This chat has ended. Send another message to start a new chat.",
     });
+    assert.equal(response.roomId, "Y2lzY29zcGFyazovL3VzL1JPT00vYmJjZWIxYWQtNDNmMS0zYjU4LTkxNDctZjE0YmIwYzRkMTU0");
+    assert.equal(response.text, "This chat has ended. Send another message to start a new chat.");
   });
 
   test("throws WebexMessageError on a non-2xx response", async () => {
     const fakeFetch = (async () => new Response("server error", { status: 500 })) as typeof fetch;
+
+    await assert.rejects(
+      () =>
+        sendMessage({
+          apiRootUrl: "https://webexapis.com",
+          botToken: "bot-token-value",
+          roomId: "room-1",
+          text: END_OF_CHAT_NOTICE,
+          fetchImpl: fakeFetch,
+        }),
+      WebexMessageError,
+    );
+  });
+
+  test("throws WebexMessageError when the response body fails Message response schema validation (FR-019)", async () => {
+    const fakeFetch = (async () =>
+      new Response(JSON.stringify({ roomId: "room-1" }), { status: 200 })) as typeof fetch;
 
     await assert.rejects(
       () =>

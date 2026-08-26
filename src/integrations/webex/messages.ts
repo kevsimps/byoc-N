@@ -13,7 +13,11 @@
  */
 
 import { buildWebexAuthHeaders } from "./auth.ts";
-import { WEBEX_MESSAGE_SCHEMA, validateAgainstSchema } from "../../contracts/validator.ts";
+import {
+  WEBEX_MESSAGE_SCHEMA,
+  WEBEX_SEND_MESSAGE_RESPONSE_SCHEMA,
+  validateAgainstSchema,
+} from "../../contracts/validator.ts";
 
 export interface WebexMessage {
   id: string;
@@ -97,14 +101,23 @@ export interface SendMessageParams {
   fetchImpl?: typeof fetch;
 }
 
+/** Fields read from the official `Message` response to the fixed end-of-chat notice send. */
+export interface WebexSendMessageResponse {
+  id: string;
+  roomId: string;
+  text: string;
+}
+
 /**
  * `POST {apiRootUrl}/v1/messages`
  * Official source: https://raw.githubusercontent.com/webex/webex-openapi-specs/main/public-spec/webex-messaging.json
  * Uses only the official Message request fields needed to address the conversation (`roomId`)
  * and send fixed text (`text`); this lab sends text only, exclusively the fixed end-of-chat
- * notice (US3).
+ * notice (US3). The response is validated against the official `Message` response contract
+ * (`WEBEX_SEND_MESSAGE_RESPONSE_SCHEMA`) before it is trusted as a successful send (FR-019);
+ * a `2xx` status alone is not treated as proof the notice was actually recorded by Webex.
  */
-export async function sendMessage(params: SendMessageParams): Promise<void> {
+export async function sendMessage(params: SendMessageParams): Promise<WebexSendMessageResponse> {
   const { apiRootUrl, botToken, roomId, text, fetchImpl = fetch } = params;
 
   const response = await fetchImpl(`${apiRootUrl}/v1/messages`, {
@@ -119,4 +132,14 @@ export async function sendMessage(params: SendMessageParams): Promise<void> {
   if (!response.ok) {
     throw new WebexMessageError(`Webex POST /v1/messages failed with status ${response.status}`);
   }
+
+  const body: unknown = await response.json();
+  const result = validateAgainstSchema(body, WEBEX_SEND_MESSAGE_RESPONSE_SCHEMA);
+  if (!result.valid) {
+    throw new WebexMessageError(
+      `Webex send-message response failed schema validation: ${result.errors.join("; ")}`,
+    );
+  }
+
+  return body as WebexSendMessageResponse;
 }

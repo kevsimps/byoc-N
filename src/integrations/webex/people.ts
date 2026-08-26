@@ -7,12 +7,16 @@
  *
  * Resolves the Webex sender to a person record and extracts its email and `displayName` for
  * the approved application mapping `origin.id = personEmail`, `origin.name = displayName`
- * (deviations.md DEV-002). Only the official `PersonCollectionResponse` fields are consumed;
- * no local person DTO is sent externally (FR-021).
+ * (deviations.md DEV-002). Only the official `PersonCollectionResponse`/`Person` fields are
+ * consumed; no local person DTO is sent externally (FR-021).
  */
 
 import { buildWebexAuthHeaders } from "./auth.ts";
-import { WEBEX_PERSON_COLLECTION_SCHEMA, validateAgainstSchema } from "../../contracts/validator.ts";
+import {
+  WEBEX_PERSON_COLLECTION_SCHEMA,
+  WEBEX_PERSON_SCHEMA,
+  validateAgainstSchema,
+} from "../../contracts/validator.ts";
 
 export class WebexPersonError extends Error {
   constructor(message: string) {
@@ -67,6 +71,15 @@ export async function lookupPersonByEmail(
 
   const items = (body as { items: unknown[] }).items;
   const person = items[0] as PersonRecord | undefined;
+
+  if (person !== undefined) {
+    const personResult = validateAgainstSchema(person, WEBEX_PERSON_SCHEMA);
+    if (!personResult.valid) {
+      throw new WebexPersonError(
+        `Webex person record failed schema validation: ${personResult.errors.join("; ")}`,
+      );
+    }
+  }
 
   if (
     !person ||

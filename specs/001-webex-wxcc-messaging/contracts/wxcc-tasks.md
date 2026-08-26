@@ -61,3 +61,13 @@ Implemented in `src/integrations/wxcc/tasks.ts`: `createTask()` sends exactly th
 `channelParams.type: "text"`, `channelParams.message`) and requires a `201` before reading
 `data.id`; `appendTaskMessage()` sends exactly the documented `TaskMessageRequest` shape and
 requires a `202`. No local or lab-only fields were added; no discrepancies found.
+
+## Convergence Update (T056)
+
+The published `CreateTaskResponse`/`TaskMessageResponse` schemas (in
+`webex-contact-center.json`) declare `required: ["meta", "data"]` with `meta.required: ["orgId"]`
+and `data.required: ["id"]`. `WXCC_CREATE_TASK_RESPONSE_SCHEMA` and
+`WXCC_TASK_MESSAGE_RESPONSE_SCHEMA` (`src/contracts/validator.ts`) now also require `meta.orgId`
+in addition to `data.id`, so a response missing the organization envelope is rejected the same
+way a response missing the task/append ID already was. The existing fixtures already included
+`meta.orgId`, so no fixture changes were required for this alignment.

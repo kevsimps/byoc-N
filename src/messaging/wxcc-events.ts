@@ -5,11 +5,18 @@
  * Guide: https://developer.webex.com/docs/api/guides/webhooks-cc
  * Contract record: specs/001-webex-wxcc-messaging/contracts/wxcc-events-byoc2.md
  *
- * Every event is validated against the official BYOC2 envelope before any business field is
+ * Every event is validated against the official BYOC2 envelope, including the complete nested
+ * lifecycle or task-message `data` shape for its event family, before any business field is
  * read (FR-008). Direction is classified from `data.direction` for task lifecycle events and
  * `data.messageDirection` for task-message events (FR-009). Only `INBOUND` events mutate
  * conversation state or are logged as processed; `OUTBOUND` events are ignored for echo
  * detection and are never sent into the Webex conversation (FR-010).
+ *
+ * Idempotency (FR-016, data-model.md "Idempotency"): inbound WxCC events are deduplicated using
+ * the official BYOC2 event `id` field -- the stable identifier WxCC itself assigns to the event
+ * -- rather than the hook-to-socket bridge's own envelope `eventId`. The bridge `eventId` is
+ * retained on every structured log line purely for delivery-path correlation and is never used
+ * as a deduplication key here.
  */
 
 import { validateByoc2Event } from "../contracts/validator.ts";
@@ -21,6 +28,8 @@ export interface WxccEventDeps {
 }
 
 interface Byoc2EventEnvelope {
+  /** Official BYOC2 event identifier, used for inbound event idempotency (FR-016). */
+  id: string;
   type: string;
   data: {
     taskId: string;
@@ -45,33 +54,42 @@ function findConversationIdForTask(store: ConversationStore, taskId: string): st
 }
 
 /**
- * Processes one inbound WxCC event delivered through the hook-to-socket bridge. `eventId` is
- * the bridge's event identifier used for event-level idempotency (FR-016). Returns without
- * effect for outbound events, unresolvable tasks, or events that fail BYOC2 validation.
+ * Processes one inbound WxCC event delivered through the hook-to-socket bridge. `bridgeEventId`
+ * is the hook-to-socket bridge's own envelope identifier, retained only for correlation in
+ * structured logs; deduplication instead uses the official BYOC2 event `id` once the envelope
+ * validates (FR-016, data-model.md "Idempotency"). Returns without effect for outbound events,
+ * unresolvable tasks, or events that fail BYOC2 validation.
  */
-export function processInboundWxccEvent(deps: WxccEventDeps, eventId: string, payload: unknown): void {
+export function processInboundWxccEvent(
+  deps: WxccEventDeps,
+  bridgeEventId: string,
+  payload: unknown,
+): void {
   const validation = validateByoc2Event(payload);
   if (!validation.valid) {
     logEvent({
       operation: "wxcc.event.validate",
       outcome: "rejected",
-      eventId,
+      bridgeEventId,
       reason: validation.errors.join("; "),
     });
     return;
   }
+
+  const record = payload as Byoc2EventEnvelope;
+  const eventId = record.id;
 
   if (validation.direction === "OUTBOUND") {
     logEvent({
       operation: "wxcc.event.direction",
       outcome: "ignored",
       eventId,
+      bridgeEventId,
       eventType: validation.eventType,
     });
     return;
   }
 
-  const record = payload as Byoc2EventEnvelope;
   const taskId = record.data.taskId;
   const conversationId = findConversationIdForTask(deps.conversationStore, taskId);
 
@@ -80,6 +98,7 @@ export function processInboundWxccEvent(deps: WxccEventDeps, eventId: string, pa
       operation: "wxcc.event.unknownTask",
       outcome: "skipped",
       eventId,
+      bridgeEventId,
       taskId,
       eventType: validation.eventType,
     });
@@ -92,6 +111,7 @@ export function processInboundWxccEvent(deps: WxccEventDeps, eventId: string, pa
       outcome: "duplicate",
       conversationId,
       eventId,
+      bridgeEventId,
       taskId,
       scope: "event",
     });
@@ -101,7 +121,14 @@ export function processInboundWxccEvent(deps: WxccEventDeps, eventId: string, pa
   switch (record.type) {
     case "task:new": {
       deps.conversationStore.transitionToOpen(conversationId, taskId);
-      logEvent({ operation: "wxcc.task.new", outcome: "success", conversationId, taskId, eventId });
+      logEvent({
+        operation: "wxcc.task.new",
+        outcome: "success",
+        conversationId,
+        taskId,
+        eventId,
+        bridgeEventId,
+      });
       break;
     }
     case "task:failed": {
@@ -117,6 +144,7 @@ export function processInboundWxccEvent(deps: WxccEventDeps, eventId: string, pa
         conversationId,
         taskId,
         eventId,
+        bridgeEventId,
         reason: record.data.reason,
         error: record.data.errorMessage,
       });
@@ -124,7 +152,14 @@ export function processInboundWxccEvent(deps: WxccEventDeps, eventId: string, pa
     }
     case "task:ended": {
       deps.conversationStore.transitionToClosed(conversationId);
-      logEvent({ operation: "wxcc.task.ended", outcome: "success", conversationId, taskId, eventId });
+      logEvent({
+        operation: "wxcc.task.ended",
+        outcome: "success",
+        conversationId,
+        taskId,
+        eventId,
+        bridgeEventId,
+      });
       break;
     }
     case "task-message:appended": {
@@ -135,6 +170,7 @@ export function processInboundWxccEvent(deps: WxccEventDeps, eventId: string, pa
         conversationId,
         taskId,
         eventId,
+        bridgeEventId,
         messageId: typeof aliasId === "string" ? aliasId : undefined,
       });
       break;
@@ -146,6 +182,7 @@ export function processInboundWxccEvent(deps: WxccEventDeps, eventId: string, pa
         conversationId,
         taskId,
         eventId,
+        bridgeEventId,
         reason: record.data.reason,
         error: record.data.errorMessage,
       });
@@ -158,6 +195,7 @@ export function processInboundWxccEvent(deps: WxccEventDeps, eventId: string, pa
         conversationId,
         taskId,
         eventId,
+        bridgeEventId,
         eventType: record.type,
       });
       return;

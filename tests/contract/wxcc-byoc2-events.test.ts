@@ -109,4 +109,46 @@ describe("contract: WxCC BYOC2 events", () => {
 
     assert.ok(records.some((r) => r.operation === "wxcc.event.unknownTask" && r.outcome === "skipped"));
   });
+
+  test("dedupes redelivery of the same official WxCC event id even under a different bridge eventId", () => {
+    const event = loadFixture("task-new-inbound.json") as { id: string };
+    const store = new ConversationStore();
+    store.transitionToPending("room-g");
+    store.recordProvisionalTaskId("room-g", "044ea619-a0ad-41a3-9ed9-c2563a9bd6b7");
+
+    const firstRecords = captureLogs(() =>
+      processInboundWxccEvent({ conversationStore: store }, "bridge-envelope-1", event),
+    );
+    // Redelivered by the bridge under a new envelope eventId, but the same official event `id`.
+    const secondRecords = captureLogs(() =>
+      processInboundWxccEvent({ conversationStore: store }, "bridge-envelope-2", event),
+    );
+
+    assert.ok(firstRecords.some((r) => r.operation === "wxcc.task.new" && r.outcome === "success"));
+    const duplicate = secondRecords.find((r) => r.operation === "messaging.inboundDuplicate");
+    assert.equal(duplicate?.outcome, "duplicate");
+    assert.equal(duplicate?.eventId, event.id);
+    assert.equal(duplicate?.bridgeEventId, "bridge-envelope-2");
+  });
+
+  test("does not dedupe two distinct official WxCC event ids sharing the same bridge eventId", () => {
+    const first = loadFixture("task-new-inbound.json") as { id: string };
+    const second = { ...first, id: "2b2b2b2b-0000-0000-0000-000000000099" };
+    const store = new ConversationStore();
+    store.transitionToPending("room-h");
+    store.recordProvisionalTaskId("room-h", "044ea619-a0ad-41a3-9ed9-c2563a9bd6b7");
+
+    // Both delivered by the bridge reusing the same envelope eventId (e.g. bridge retry/replay
+    // numbering), but each carries a distinct official WxCC event `id`.
+    const firstRecords = captureLogs(() =>
+      processInboundWxccEvent({ conversationStore: store }, "bridge-envelope-shared", first),
+    );
+    const secondRecords = captureLogs(() =>
+      processInboundWxccEvent({ conversationStore: store }, "bridge-envelope-shared", second),
+    );
+
+    assert.ok(firstRecords.some((r) => r.operation === "wxcc.task.new" && r.outcome === "success"));
+    assert.ok(secondRecords.some((r) => r.operation === "wxcc.task.new" && r.outcome === "success"));
+    assert.ok(!secondRecords.some((r) => r.operation === "messaging.inboundDuplicate"));
+  });
 });

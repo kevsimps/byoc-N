@@ -20,3 +20,17 @@ top-level `personEmail` field; the sender's email is the first entry of its `ema
 `lookupPersonByEmail()` resolves `personEmail = items[0].emails[0]` and
 `displayName = items[0].displayName`, matching deviations.md DEV-002's approved mapping. This
 clarifies (rather than contradicts) the contract text above; no new deviation entry is required.
+
+## Convergence Update (T056)
+
+`lookupPersonByEmail()` now additionally validates the resolved `items[0]` record against a new
+`WEBEX_PERSON_SCHEMA` (`src/contracts/validator.ts`), which declares every property of the
+published `Person` resource (`id`, `emails`, `phoneNumbers`, `displayName`, `firstName`,
+`lastName`, `orgId`, `roles`, `status`, `type`, etc.) as an optional, type-checked field, plus
+`notFoundIds` on `WEBEX_PERSON_COLLECTION_SCHEMA`. The published `Person` schema declares no
+`required` properties, so this validation only recognizes and type-checks the complete
+published shape; it does not weaken the stricter, already-approved DEV-002 application
+requirement (non-empty `emails[0]` and `displayName`) enforced immediately afterward in the same
+function. This is the accepted validation boundary described in
+`src/contracts/validator.ts`: the flat field-list validator cannot express "no properties are
+required, and per-item array validation" the way a real JSON Schema engine would.

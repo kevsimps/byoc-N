@@ -128,6 +128,15 @@ export function validateAgainstSchema(payload: unknown, schema: Schema): Validat
 /**
  * Contract: `GET /v1/messages/{messageId}` official `ListMessage` response.
  * Source: specs/001-webex-wxcc-messaging/contracts/webex-messaging.md
+ *
+ * Validation boundary: the published `ListMessage` schema declares no `required` properties at
+ * all (every field, including `id`/`roomId`/`personEmail`, is schema-optional). `id`, `roomId`,
+ * `personEmail`, and `created` are nonetheless enforced as required here because they are the
+ * business-required attributes for routing, identity, idempotency, and logging (data-model.md
+ * WebexMessage); every other officially published `ListMessage` property is declared below as
+ * an optional, type-checked field so the full published shape is recognized even though this
+ * project's flat field-list validator (see the module header) cannot express "no fields are
+ * required" plus "reject unknown fields" the way a real JSON Schema engine would.
  */
 export const WEBEX_MESSAGE_SCHEMA: Schema = {
   name: "WebexMessage",
@@ -137,6 +146,17 @@ export const WEBEX_MESSAGE_SCHEMA: Schema = {
     { path: "personEmail", type: "string", required: true },
     { path: "created", type: "string", required: true },
     { path: "text", type: "string", required: false },
+    { path: "parentId", type: "string", required: false },
+    { path: "roomType", type: "string", required: false, enum: ["direct", "group"] },
+    { path: "markdown", type: "string", required: false },
+    { path: "html", type: "string", required: false },
+    { path: "files", type: "array", required: false },
+    { path: "attachments", type: "array", required: false },
+    { path: "personId", type: "string", required: false },
+    { path: "mentionedPeople", type: "array", required: false },
+    { path: "mentionedGroups", type: "array", required: false },
+    { path: "updated", type: "string", required: false },
+    { path: "isVoiceClip", type: "boolean", required: false },
   ],
 };
 
@@ -146,12 +166,68 @@ export const WEBEX_MESSAGE_SCHEMA: Schema = {
  */
 export const WEBEX_PERSON_COLLECTION_SCHEMA: Schema = {
   name: "PersonCollectionResponse",
-  fields: [{ path: "items", type: "array", required: true }],
+  fields: [
+    { path: "items", type: "array", required: true },
+    { path: "notFoundIds", type: "array", required: false },
+  ],
+};
+
+/**
+ * Contract: official `Person` resource, one entry of `PersonCollectionResponse.items[]`.
+ * Source: specs/001-webex-wxcc-messaging/contracts/webex-people.md
+ *
+ * Validation boundary: the published `Person` schema declares no `required` properties, so
+ * every field here is optional and only type-checked when present; this schema exists to
+ * recognize the complete published property set (rather than only `emails`/`displayName`) even
+ * though the flat field-list validator cannot express "exactly these fields, all optional,
+ * nothing else" the way a real JSON Schema engine would. `lookupPersonByEmail()` separately
+ * enforces the stricter application-required shape (non-empty `emails[0]` and `displayName`)
+ * approved as the DEV-002 mapping in deviations.md; this schema does not weaken that check.
+ */
+export const WEBEX_PERSON_SCHEMA: Schema = {
+  name: "Person",
+  fields: [
+    { path: "id", type: "string", required: false },
+    { path: "emails", type: "array", required: false },
+    { path: "phoneNumbers", type: "array", required: false },
+    { path: "extension", type: "string", required: false },
+    { path: "locationId", type: "string", required: false },
+    { path: "displayName", type: "string", required: false },
+    { path: "nickName", type: "string", required: false },
+    { path: "firstName", type: "string", required: false },
+    { path: "lastName", type: "string", required: false },
+    { path: "avatar", type: "string", required: false },
+    { path: "orgId", type: "string", required: false },
+    { path: "roles", type: "array", required: false },
+    { path: "licenses", type: "array", required: false },
+    { path: "department", type: "string", required: false },
+    { path: "manager", type: "string", required: false },
+    { path: "managerId", type: "string", required: false },
+    { path: "title", type: "string", required: false },
+    { path: "addresses", type: "array", required: false },
+    { path: "created", type: "string", required: false },
+    { path: "lastModified", type: "string", required: false },
+    { path: "timezone", type: "string", required: false },
+    { path: "lastActivity", type: "string", required: false },
+    { path: "siteUrls", type: "array", required: false },
+    { path: "sipAddresses", type: "array", required: false },
+    { path: "xmppFederationJid", type: "string", required: false },
+    { path: "status", type: "string", required: false },
+    { path: "invitePending", type: "boolean", required: false },
+    { path: "loginEnabled", type: "boolean", required: false },
+    { path: "type", type: "string", required: false },
+  ],
 };
 
 /**
  * Contract: `POST /v1/messages` official `Message` response.
  * Source: specs/001-webex-wxcc-messaging/contracts/webex-messaging.md
+ *
+ * Validation boundary: as with `WEBEX_MESSAGE_SCHEMA` above, the published `Message` schema has
+ * no `required` properties; `id`, `roomId`, and `text` are enforced as required here because
+ * `sendMessage()` must confirm the fixed notice was actually recorded against the intended room
+ * (FR-019), and every other officially published `Message` property is declared as an optional,
+ * type-checked field.
  */
 export const WEBEX_SEND_MESSAGE_RESPONSE_SCHEMA: Schema = {
   name: "WebexSendMessageResponse",
@@ -159,25 +235,47 @@ export const WEBEX_SEND_MESSAGE_RESPONSE_SCHEMA: Schema = {
     { path: "id", type: "string", required: true },
     { path: "roomId", type: "string", required: true },
     { path: "text", type: "string", required: true },
+    { path: "roomType", type: "string", required: false, enum: ["direct", "group"] },
+    { path: "toPersonId", type: "string", required: false },
+    { path: "toPersonEmail", type: "string", required: false },
+    { path: "markdown", type: "string", required: false },
+    { path: "files", type: "array", required: false },
+    { path: "attachments", type: "array", required: false },
+    { path: "personId", type: "string", required: false },
+    { path: "personEmail", type: "string", required: false },
+    { path: "mentionedPeople", type: "array", required: false },
+    { path: "mentionedGroups", type: "array", required: false },
+    { path: "created", type: "string", required: false },
   ],
 };
 
+
 /**
- * Contract: `POST /v2/tasks` official `CreateTaskRequestV2` response envelope.
+ * Contract: `POST /v2/tasks` official `CreateTaskRequestV2` response envelope
+ * (`CreateTaskResponse` in the published OpenAPI spec, which requires both `meta.orgId` and
+ * `data.id`).
  * Source: specs/001-webex-wxcc-messaging/contracts/wxcc-tasks.md
  */
 export const WXCC_CREATE_TASK_RESPONSE_SCHEMA: Schema = {
   name: "CreateTaskResponse",
-  fields: [{ path: "data.id", type: "string", required: true }],
+  fields: [
+    { path: "meta.orgId", type: "string", required: true },
+    { path: "data.id", type: "string", required: true },
+  ],
 };
 
 /**
- * Contract: `POST /v2/tasks/{taskId}/messages` official `TaskMessageRequest` response envelope.
+ * Contract: `POST /v2/tasks/{taskId}/messages` official `TaskMessageRequest` response envelope
+ * (`TaskMessageResponse` in the published OpenAPI spec, which requires both `meta.orgId` and
+ * `data.id`).
  * Source: specs/001-webex-wxcc-messaging/contracts/wxcc-tasks.md
  */
 export const WXCC_TASK_MESSAGE_RESPONSE_SCHEMA: Schema = {
   name: "TaskMessageResponse",
-  fields: [{ path: "data.id", type: "string", required: true }],
+  fields: [
+    { path: "meta.orgId", type: "string", required: true },
+    { path: "data.id", type: "string", required: true },
+  ],
 };
 
 /**
@@ -220,6 +318,65 @@ const BYOC2_BASE_ENVELOPE_SCHEMA: Schema = {
   ],
 };
 
+/**
+ * Nested `data` fields for BYOC2 task lifecycle events (`task:new`, `task:failed`,
+ * `task:ended`), per the representative payloads in
+ * docs/bring-your-own-custom-messaging-channel.md ("Subscribe To Task Lifecycle Events") and
+ * specs/001-webex-wxcc-messaging/contracts/wxcc-events-byoc2.md. `reason`/`errorMessage` are
+ * present only on failure events (e.g. `task:failed`) and are entirely absent -- not merely
+ * `null` -- on `task:new`/`task:ended`, so they are optional rather than nullable here.
+ */
+const BYOC2_LIFECYCLE_DATA_SCHEMA: Schema = {
+  name: "Byoc2LifecycleEventData",
+  fields: [
+    { path: "data.taskId", type: "string", required: true },
+    { path: "data.origin", type: "string", required: true },
+    { path: "data.destination", type: "string", required: true },
+    { path: "data.direction", type: "string", required: true, enum: ["INBOUND", "OUTBOUND"] },
+    { path: "data.channel", type: "string", required: true },
+    { path: "data.channelType", type: "string", required: true },
+    { path: "data.createdTime", type: "number", required: true },
+    { path: "data.reason", type: "string", required: false, nullable: true },
+    { path: "data.errorMessage", type: "string", required: false, nullable: true },
+  ],
+};
+
+/**
+ * Nested `data` fields for BYOC2 task-message events (`task-message:appended`,
+ * `task-message:append-failed`), covering both inbound subscription-webhook and outbound
+ * asset-webhook deliveries per docs/bring-your-own-custom-messaging-channel.md ("Subscribe To
+ * Task Lifecycle Events" and "Receive Outbound Partner Webhooks"). `data.direction` is present
+ * only on inbound deliveries, so it is optional; `data.channelParams` is `null` on
+ * append-failure and its nested `message` fields are only meaningful when `channelParams`
+ * itself is non-null. The flat field-list validator below cannot express that conditional
+ * requirement (it would need real JSON Schema `if`/`then`/`oneOf` support); this is an
+ * intentionally accepted validation boundary given the "Zero Known Vulnerabilities" /
+ * minimal-dependency-surface decision in this module's header comment, so the nested
+ * `channelParams.*` fields are declared optional and are additionally re-checked by
+ * `src/messaging/wxcc-events.ts` before use.
+ */
+const BYOC2_TASK_MESSAGE_DATA_SCHEMA: Schema = {
+  name: "Byoc2TaskMessageEventData",
+  fields: [
+    { path: "data.taskId", type: "string", required: true },
+    { path: "data.messageDirection", type: "string", required: true, enum: ["INBOUND", "OUTBOUND"] },
+    { path: "data.direction", type: "string", required: false, enum: ["INBOUND", "OUTBOUND"] },
+    { path: "data.channelType", type: "string", required: true },
+    { path: "data.channel", type: "string", required: true },
+    { path: "data.origin", type: "string", required: true },
+    { path: "data.destination", type: "string", required: true },
+    { path: "data.createdTime", type: "number", required: true },
+    { path: "data.eventDetails", type: "string", required: false, nullable: true },
+    { path: "data.channelParams", type: "object", required: false, nullable: true },
+    { path: "data.channelParams.type", type: "string", required: false },
+    { path: "data.channelParams.message.aliasId", type: "string", required: false },
+    { path: "data.channelParams.message.text", type: "string", required: false },
+    { path: "data.channelParams.message.timestamp", type: "number", required: false },
+    { path: "data.reason", type: "string", required: false, nullable: true },
+    { path: "data.errorMessage", type: "string", required: false, nullable: true },
+  ],
+};
+
 export type Byoc2Direction = "INBOUND" | "OUTBOUND";
 
 export interface Byoc2ValidationResult extends ValidationResult {
@@ -230,10 +387,11 @@ export interface Byoc2ValidationResult extends ValidationResult {
 }
 
 /**
- * Validates a WxCC event against the official BYOC2 envelope shape (FR-008) and resolves its
- * direction using `data.direction` for task lifecycle events and `data.messageDirection` for
- * task-message events (FR-009), per
- * specs/001-webex-wxcc-messaging/contracts/wxcc-events-byoc2.md.
+ * Validates a WxCC event against the official BYOC2 envelope shape (FR-008), then against the
+ * complete nested lifecycle or task-message `data` shape for its event family, before any
+ * business field -- including `data.direction`/`data.messageDirection` -- is read. Direction is
+ * resolved using `data.direction` for task lifecycle events and `data.messageDirection` for
+ * task-message events (FR-009), per specs/001-webex-wxcc-messaging/contracts/wxcc-events-byoc2.md.
  */
 export function validateByoc2Event(payload: unknown): Byoc2ValidationResult {
   const base = validateAgainstSchema(payload, BYOC2_BASE_ENVELOPE_SCHEMA);
@@ -249,17 +407,16 @@ export function validateByoc2Event(payload: unknown): Byoc2ValidationResult {
     return { valid: false, errors: [`Byoc2Event: unsupported event type "${record.type}"`] };
   }
 
-  const directionField = isLifecycleEvent ? "direction" : "messageDirection";
-  const directionValue = record.data[directionField];
-
-  if (directionValue !== "INBOUND" && directionValue !== "OUTBOUND") {
-    return {
-      valid: false,
-      errors: [
-        `Byoc2Event: field "data.${directionField}" must be one of INBOUND, OUTBOUND`,
-      ],
-    };
+  const dataSchema = isLifecycleEvent
+    ? BYOC2_LIFECYCLE_DATA_SCHEMA
+    : BYOC2_TASK_MESSAGE_DATA_SCHEMA;
+  const dataValidation = validateAgainstSchema(payload, dataSchema);
+  if (!dataValidation.valid) {
+    return dataValidation;
   }
+
+  const directionField = isLifecycleEvent ? "direction" : "messageDirection";
+  const directionValue = record.data[directionField] as Byoc2Direction;
 
   return {
     valid: true,

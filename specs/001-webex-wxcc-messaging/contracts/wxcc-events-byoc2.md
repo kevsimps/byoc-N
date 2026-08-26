@@ -28,3 +28,24 @@ schema provides no structured field for the pre-existing open task ID referenced
 `CONVERSATION_ALREADY_OPEN` `task:failed` `errorMessage`; the implementation intentionally does
 not parse that free-text field (see the code comment in `wxcc-events.ts`) rather than invent a
 non-contract field.
+
+## Convergence Update (T053/T055)
+
+`validateByoc2Event()` now validates the complete nested `data` shape for each event family --
+not only the base envelope plus `data.taskId` -- before any business field, including direction,
+is read: `BYOC2_LIFECYCLE_DATA_SCHEMA` covers `task:new`/`task:failed`/`task:ended` (`origin`,
+`destination`, `direction`, `channel`, `channelType`, `createdTime`, optional `reason`/
+`errorMessage`), and `BYOC2_TASK_MESSAGE_DATA_SCHEMA` covers `task-message:appended`/
+`task-message:append-failed` (`messageDirection`, optional `direction`, `channelType`,
+`channel`, `origin`, `destination`, `createdTime`, optional nullable `eventDetails`/
+`channelParams`/`reason`/`errorMessage`, and nested `channelParams.type`/
+`channelParams.message.{aliasId,text,timestamp}`), per the representative payloads in
+`docs/bring-your-own-custom-messaging-channel.md`. `data.direction` is declared optional on
+task-message events because it is present on inbound subscription-webhook deliveries but absent
+on outbound asset-webhook deliveries in the published examples.
+
+`processInboundWxccEvent()` now deduplicates inbound events using the official BYOC2 event `id`
+field (not the hook-to-socket bridge's own envelope `eventId`), matching data-model.md
+"Idempotency" ("Use bridge event ID, Webex event/message ID, and WxCC event ID as stable
+deduplication keys"). The bridge's `eventId` is still recorded on every structured log line as
+`bridgeEventId` for delivery-path correlation, but it is no longer used as the dedup key.

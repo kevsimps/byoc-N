@@ -1,0 +1,17 @@
+{
+  "id": "5d6e7f80-0000-0000-0000-000000000005",
+  "specversion": "1.0",
+  "type": "task:new",
+  "source": "/com/cisco/wxcc/ed9357d0-3f5d-4c6a-a4fd-000000000005",
+  "comciscoorgid": "cb5901fb-ab66-4377-a7bc-5f0b21896952",
+  "comciscotimestamp": 1779785508649,
+  "datacontenttype": "application/json",
+  "data": {
+    "taskId": "044ea619-a0ad-41a3-9ed9-c2563a9bd6b7",
+    "origin": "customer@example.com",
+    "destination": "support@channel.biz",
+    "channel": "my-custom-channel",
+    "channelType": "customMessaging",
+    "createdTime": 1779785508649
+  }
+}
