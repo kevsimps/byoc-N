@@ -15,11 +15,11 @@
 - Q: How should the middleware persist conversation-to-task state across restarts and coordinate
   concurrent message deliveries? → A: Single-process memory only.
 - Q: What should the bot send when a user messages a conversation whose Contact Center task is
-  closed? → A: A fixed short end-of-chat notice, then create a new task only on the next
-  message.
+  closed? → A: The fixed notice `This chat has ended. Send another message to start a new
+  chat.`, then create a new task only on the next message.
 - Q: Should validated root URLs allow service subdomains such as `https://api.example.com`, or
-  only the registrable domain such as `https://example.com`? → A: Allow HTTPS service subdomains
-  with no path.
+  only the registrable domain such as `https://example.com`? → A: Allow HTTPS service
+  subdomains with no path, query, or fragment.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -86,8 +86,9 @@ they are ignored.
 **Acceptance Scenarios**:
 
 1. **Given** the conversation task is closed, **When** the first valid inbound message is
-   received, **Then** the middleware does not append to the closed task and sends a fixed short
-   end-of-chat notice without creating a task for that message.
+   received, **Then** the middleware does not append to the closed task and sends exactly
+   `This chat has ended. Send another message to start a new chat.` without creating a task for
+   that message.
 2. **Given** the previous conversation is closed and the end-of-chat notice was sent, **When**
    the user sends the next valid message, **Then** a new task is created for the new
    conversation.
@@ -132,7 +133,7 @@ verify one locally handled event; then test disconnect, mismatched pair, and rej
 - A `CONVERSATION_ALREADY_OPEN` failure MUST preserve the existing task identity when it is
   available rather than creating another task.
 - Missing, non-HTTPS, path-bearing, query-bearing, fragment-bearing, or otherwise invalid root
-  URLs MUST fail configuration validation.
+  URLs MUST fail configuration validation; HTTPS service subdomains are allowed.
 - Missing or expired credentials MUST stop message processing and produce a redacted error.
 - Only text messages are in scope; attachments and non-text content MUST be rejected.
 
@@ -170,22 +171,26 @@ verify one locally handled event; then test disconnect, mismatched pair, and rej
 - **FR-013**: The service MUST load configuration from `.env`-compatible environment settings and
   validate all required values before processing any message.
 - **FR-014**: Root URLs MUST use HTTPS, MAY include a service subdomain, and MUST contain no
-  path, query, or fragment; invalid or overly specific URLs MUST be rejected.
+  path, query, or fragment; invalid URLs MUST be rejected.
 - **FR-015**: Credentials, access tokens, refresh tokens, and secrets MUST remain in
   environment-based configuration and MUST never appear in logs, errors, or artifacts.
 - **FR-016**: Webhook, bridge, and message processing MUST be idempotent using stable event or
-  message identifiers so duplicate and replayed deliveries have no duplicate effect.
+  message identifiers so duplicate and replayed deliveries have no duplicate effect while the
+  identifier remains in the bounded in-memory deduplication window; the window MUST retain the
+  latest 1,000 event IDs and latest 1,000 message IDs per conversation using FIFO eviction.
 - **FR-017**: Every task transition, API call, error, and significant decision MUST emit a
   structured JSON log entry containing timestamp, operation, outcome, relevant identifiers,
   and redacted error context.
-- **FR-018**: The project MUST maintain contract documentation for Webex Messaging, WxCC, BYOC2
+- **FR-018**: Structured logs MUST use the canonical keys `timestamp`, `operation`, `outcome`,
+  `conversationId`, `messageId`, `taskId`, `eventId`, and `error` when each value applies.
+- **FR-019**: The project MUST maintain contract documentation for Webex Messaging, WxCC, BYOC2
   events, and the hook-to-socket bridge, including request and response bodies and source links.
-- **FR-019**: Before implementation of any external endpoint, the exact URL and official source
+- **FR-020**: Before implementation of any external endpoint, the exact URL and official source
   link MUST be recorded in code comments; schema differences between lab guidance and the
   published contract MUST be recorded and resolved in `deviations.md` before implementation.
-- **FR-020**: Create and update task payloads MUST use only fields explicitly defined by the
+- **FR-021**: Create and update task payloads MUST use only fields explicitly defined by the
   official published contract and MUST NOT introduce local DTO names or lab-only fields.
-- **FR-021**: The service MUST surface task creation and append failures, including asynchronous
+- **FR-022**: The service MUST surface task creation and append failures, including asynchronous
   failure events, without treating an accepted request as proof of successful completion.
 
 ### Key Entities
@@ -218,9 +223,10 @@ verify one locally handled event; then test disconnect, mismatched pair, and rej
 - **SC-005**: Operators can correlate every accepted, rejected, failed, and transitioned event
   to a conversation, message, task, or bridge event identifier using structured logs, with no
   credential or token disclosure in the log set.
-- **SC-006**: A closed conversation receives exactly one fixed end-of-chat notice and creates no
-  task for the first post-closure message; the next valid message creates a distinct task in
-  100% of closure tests.
+- **SC-006**: A closed conversation receives exactly one
+  `This chat has ended. Send another message to start a new chat.` notice and creates no task
+  for the first post-closure message; the next valid message creates a distinct task in 100% of
+  closure tests.
 - **SC-007**: The service reaches ready state only with valid configuration and an active
   required bridge socket, and records each disconnect and reconnect outcome.
 

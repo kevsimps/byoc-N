@@ -33,12 +33,13 @@ will use deterministic fake external responses and official-schema fixtures.
 
 **Performance Goals**: Process each accepted bridge event once, preserve bridge FIFO ordering,
 and begin external processing promptly after validation; exact latency targets are deferred
-because the lab provides no throughput or SLA requirement.
+because the lab provides no throughput or SLA requirement. Retain the latest 1,000 event IDs
+and 1,000 message IDs per conversation for in-memory idempotency.
 
 **Constraints**: Text-only messaging; one process; no durable restart recovery; no invented
-DTO fields; secrets only from environment; root URL values are registrable top-level domains
-only (no service subdomains, paths, queries, or fragments); all event processing is
-structured-log observable.
+DTO fields; secrets only from environment; root URL values use HTTPS with optional service
+subdomains but no paths, queries, or fragments; all event processing is structured-log
+observable.
 
 **Scale/Scope**: One configured bridge pair and one middleware process for the lab; no
 multi-instance coordination, attachments, transcript retrieval, or non-text channels.
@@ -53,7 +54,7 @@ multi-instance coordination, attachments, transcript retrieval, or non-text chan
 - **Zero Known Vulnerabilities**: PASS with release gate. `npm audit --audit-level=moderate`
   must report zero findings before merge.
 - **Structured Observability**: PASS. Every API call, state transition, decision, and error
-  has a structured JSON logging requirement.
+  has a structured JSON logging requirement using canonical keys defined in the spec.
 - **POC Simplicity**: PASS. One process, one in-memory map, direct service boundaries, and no
   speculative plugin or persistence architecture.
 - **Secure Auth & Secret Hygiene**: PASS. Static bot token and WxCC refresh-token flow use
@@ -126,13 +127,15 @@ BYOC2 direction handling, and bridge lifecycle/retry constraints.
 ## Implementation Gates
 
 1. No endpoint implementation begins until the relevant contract artifact and code comment
-   contain the exact URL and official source link.
+   contain the exact URL and official source link, and the contract fixtures validate the
+   published request and response schemas.
 2. Any conflict between lab guidance and published schema is recorded in `deviations.md`,
-   explicitly approved, and resolved before implementation.
+   explicitly approved, and resolved before implementation. This gate applies before all
+   story implementation tasks, not during polish.
 3. `.env.example` is organized by service and contains one canonical template variable per
    tenant-specific requirement.
-4. Root URL validation accepts only `https://<registrable-domain>` values; bridge websocket
-   roots use the corresponding secure websocket scheme and the same no-path rule.
+4. Root URL validation accepts `https://<domain>` or HTTPS service subdomains with no path,
+   query, or fragment; bridge websocket roots use the corresponding `wss://` origin.
 5. Completion requires targeted tests, configured checks, and zero moderate-or-higher npm
    audit findings.
 

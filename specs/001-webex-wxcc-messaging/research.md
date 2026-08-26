@@ -30,15 +30,14 @@ Restart recovery and multi-instance locking are explicitly out of scope.
 **Alternatives considered**: A database or distributed lock would add complexity contrary to
 the POC scope.
 
-## Decision: Validate registrable HTTPS root domains only
+## Decision: Validate HTTPS service roots without URL paths
 
-**Rationale**: The planning input tightens the earlier clarification to top-level domain
-values only. Configuration accepts an HTTPS registrable domain such as
-`https://example.com`, with no service subdomain, path, query, or fragment. Bridge websocket
-roots use the secure websocket equivalent as required by the bridge deployment.
+**Rationale**: The approved clarification allows hosted service endpoints such as
+`https://api.example.com`, while rejecting paths, queries, fragments, and non-HTTPS roots.
+Bridge websocket roots use the secure websocket equivalent as required by the bridge deployment.
 
-**Alternatives considered**: Allowing arbitrary service subdomains was rejected as broader
-than the current configuration requirement.
+**Alternatives considered**: Restricting roots to registrable domains only was rejected because
+it would prevent valid service-specific hosts.
 
 ## Decision: Webex endpoints
 
@@ -91,5 +90,5 @@ pair, and does not replay rejected events.
    difference in `deviations.md`.
 2. The lab's `origin.id = personEmail` and `origin.name = displayName` are application
    mapping rules, not Webex Message schema fields; record them as an approved mapping.
-3. The prior spec clarification allowed service subdomains, while this planning input
-   requires registrable top-level-domain roots only; record the narrowed configuration rule.
+3. An intermediate planning decision required registrable domains only, but the approved
+   clarification allows HTTPS service subdomains; record the broader configuration rule.

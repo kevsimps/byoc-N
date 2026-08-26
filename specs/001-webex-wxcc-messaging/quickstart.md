@@ -13,7 +13,7 @@
 
 Copy `.env.example` to `.env` and fill tenant-specific values. Organize variables by service:
 Webex Messaging, WxCC, hook-to-socket bridge, and runtime. Root URL values must be
-registrable HTTPS domains only, with no path, query, fragment, or service subdomain.
+HTTPS domains with optional service subdomains, with no path, query, or fragment.
 
 Never commit `.env` or print its values.
 
