@@ -7,7 +7,8 @@
  *
  * `createTask` builds only the official `CreateTaskRequestV2` fields required for text-only
  * Custom Messaging (`origin`, `destination`, `channelType`, `channel`, `channelParams`) and
- * introduces no local, lab-only, or simplified DTO fields (FR-005, FR-021). A `201` response is
+ * introduces no local, lab-only, or simplified DTO fields (FR-005, FR-021). A `201` or `202`
+ * response is
  * provisional until the corresponding `task:new`/`task:failed` lifecycle event is observed
  * (see `../../messaging/task-lifecycle.ts` and `../../messaging/wxcc-events.ts`).
  */
@@ -40,7 +41,7 @@ export interface CreateTaskParams {
 /**
  * `POST {apiRootUrl}/v2/tasks`
  * Official source: https://raw.githubusercontent.com/webex/webex-openapi-specs/main/public-spec/webex-contact-center.json
- * Returns the created task's official `data.id` on a successful `201` response.
+ * Returns the created task's official `data.id` on a successful `201` or `202` response.
  */
 export async function createTask(params: CreateTaskParams): Promise<string> {
   const {
@@ -80,7 +81,7 @@ export async function createTask(params: CreateTaskParams): Promise<string> {
     body: JSON.stringify(requestBody),
   });
 
-  if (response.status !== 201) {
+  if (response.status !== 201 && response.status !== 202) {
     throw new WxccTaskError(`WxCC POST /v2/tasks failed with status ${response.status}`);
   }
 

@@ -14,7 +14,7 @@
 
 import { readFileSync } from "node:fs";
 
-export type FieldType = "string" | "number" | "boolean" | "object" | "array";
+export type FieldType = "string" | "number" | "boolean" | "object" | "array" | "numberOrString";
 
 export interface SchemaField {
   /** Dot-separated path, e.g. `data.taskId`. */
@@ -58,6 +58,13 @@ function matchesType(value: unknown, type: FieldType): boolean {
       return typeof value === "string";
     case "number":
       return typeof value === "number" && Number.isFinite(value);
+    case "numberOrString":
+      return (
+        (typeof value === "number" && Number.isFinite(value)) ||
+        (typeof value === "string" &&
+          value.trim().length > 0 &&
+          Number.isFinite(Number(value)))
+      );
     case "boolean":
       return typeof value === "boolean";
     case "object":
@@ -168,7 +175,7 @@ export const WEBEX_PERSON_COLLECTION_SCHEMA: Schema = {
   name: "PersonCollectionResponse",
   fields: [
     { path: "items", type: "array", required: true },
-    { path: "notFoundIds", type: "array", required: false },
+    { path: "notFoundIds", type: "array", required: false, nullable: true },
   ],
 };
 
@@ -311,7 +318,9 @@ const BYOC2_BASE_ENVELOPE_SCHEMA: Schema = {
     { path: "type", type: "string", required: true },
     { path: "source", type: "string", required: true },
     { path: "comciscoorgid", type: "string", required: true },
-    { path: "comciscotimestamp", type: "number", required: true },
+    // The published examples use epoch milliseconds, while the lab runtime emits this
+    // CloudEvents extension as a non-empty string.
+    { path: "comciscotimestamp", type: "numberOrString", required: true },
     { path: "datacontenttype", type: "string", required: true },
     { path: "data", type: "object", required: true },
     { path: "data.taskId", type: "string", required: true },
@@ -333,11 +342,26 @@ const BYOC2_LIFECYCLE_DATA_SCHEMA: Schema = {
     { path: "data.origin", type: "string", required: true },
     { path: "data.destination", type: "string", required: true },
     { path: "data.direction", type: "string", required: true, enum: ["INBOUND", "OUTBOUND"] },
-    { path: "data.channel", type: "string", required: true },
     { path: "data.channelType", type: "string", required: true },
-    { path: "data.createdTime", type: "number", required: true },
+    { path: "data.createdTime", type: "numberOrString", required: true },
     { path: "data.reason", type: "string", required: false, nullable: true },
     { path: "data.errorMessage", type: "string", required: false, nullable: true },
+  ],
+};
+
+const BYOC2_FAILED_LIFECYCLE_DATA_SCHEMA: Schema = {
+  name: "Byoc2FailedLifecycleEventData",
+  fields: [
+    { path: "data.taskId", type: "string", required: true },
+    { path: "data.createdTime", type: "numberOrString", required: true },
+    { path: "data.direction", type: "string", required: true, enum: ["INBOUND", "OUTBOUND"] },
+    { path: "data.origin", type: "string", required: false, nullable: true },
+    { path: "data.destination", type: "string", required: false, nullable: true },
+    { path: "data.channelType", type: "string", required: false, nullable: true },
+    { path: "data.mediaMgr", type: "string", required: false, nullable: true },
+    { path: "data.reason", type: "string", required: false, nullable: true },
+    { path: "data.errorMessage", type: "string", required: false, nullable: true },
+    { path: "data.failureType", type: "string", required: false, nullable: true },
   ],
 };
 
@@ -361,11 +385,11 @@ const BYOC2_TASK_MESSAGE_DATA_SCHEMA: Schema = {
     { path: "data.taskId", type: "string", required: true },
     { path: "data.messageDirection", type: "string", required: true, enum: ["INBOUND", "OUTBOUND"] },
     { path: "data.direction", type: "string", required: false, enum: ["INBOUND", "OUTBOUND"] },
-    { path: "data.channelType", type: "string", required: true },
-    { path: "data.channel", type: "string", required: true },
-    { path: "data.origin", type: "string", required: true },
-    { path: "data.destination", type: "string", required: true },
-    { path: "data.createdTime", type: "number", required: true },
+    { path: "data.channelType", type: "string", required: false, nullable: true },
+    { path: "data.channel", type: "string", required: false, nullable: true },
+    { path: "data.origin", type: "string", required: false, nullable: true },
+    { path: "data.destination", type: "string", required: false, nullable: true },
+    { path: "data.createdTime", type: "numberOrString", required: false, nullable: true },
     { path: "data.eventDetails", type: "string", required: false, nullable: true },
     { path: "data.channelParams", type: "object", required: false, nullable: true },
     { path: "data.channelParams.type", type: "string", required: false },
@@ -407,9 +431,11 @@ export function validateByoc2Event(payload: unknown): Byoc2ValidationResult {
     return { valid: false, errors: [`Byoc2Event: unsupported event type "${record.type}"`] };
   }
 
-  const dataSchema = isLifecycleEvent
-    ? BYOC2_LIFECYCLE_DATA_SCHEMA
-    : BYOC2_TASK_MESSAGE_DATA_SCHEMA;
+  const dataSchema = isTaskMessageEvent
+    ? BYOC2_TASK_MESSAGE_DATA_SCHEMA
+    : record.type === "task:failed"
+      ? BYOC2_FAILED_LIFECYCLE_DATA_SCHEMA
+      : BYOC2_LIFECYCLE_DATA_SCHEMA;
   const dataValidation = validateAgainstSchema(payload, dataSchema);
   if (!dataValidation.valid) {
     return dataValidation;

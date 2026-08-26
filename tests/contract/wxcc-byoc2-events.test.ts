@@ -2,7 +2,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { loadJsonFile } from "../../src/contracts/validator.ts";
+import { loadJsonFile, validateByoc2Event } from "../../src/contracts/validator.ts";
 import { ConversationStore } from "../../src/state/conversation-store.ts";
 import { processInboundWxccEvent } from "../../src/messaging/wxcc-events.ts";
 
@@ -38,6 +38,33 @@ function captureLogs(run: () => void): Record<string, unknown>[] {
  * specs/001-webex-wxcc-messaging/contracts/wxcc-events-byoc2.md
  */
 describe("contract: WxCC BYOC2 events", () => {
+  test("accepts representative and sparse fixtures for every BYOC2 event family", () => {
+    const fixtures = [
+      ["task-new-inbound.json", "INBOUND"],
+      ["task-new-sparse.json", "INBOUND"],
+      ["task-connect-inbound.json", "INBOUND"],
+      ["task-connect-sparse.json", "INBOUND"],
+      ["task-connected-inbound.json", "INBOUND"],
+      ["task-connected-sparse.json", "INBOUND"],
+      ["task-ended-inbound.json", "INBOUND"],
+      ["task-ended-sparse.json", "INBOUND"],
+      ["task-failed-inbound.json", "INBOUND"],
+      ["task-failed-sparse.json", "INBOUND"],
+      ["task-message-appended-inbound.json", "INBOUND"],
+      ["task-message-appended-sparse-inbound.json", "INBOUND"],
+      ["task-message-appended-outbound.json", "OUTBOUND"],
+      ["task-message-appended-asset-outbound.json", "OUTBOUND"],
+      ["task-message-append-failed-inbound.json", "INBOUND"],
+      ["task-message-append-failed-sparse-inbound.json", "INBOUND"],
+    ] as const;
+
+    for (const [name, direction] of fixtures) {
+      const result = validateByoc2Event(loadFixture(name));
+      assert.equal(result.valid, true, `${name} should satisfy its BYOC2 contract`);
+      assert.equal(result.direction, direction, `${name} should resolve its direction`);
+    }
+  });
+
   test("task:new (INBOUND) opens the task tracked for its taskId", () => {
     const event = loadFixture("task-new-inbound.json");
     const store = new ConversationStore();
@@ -78,17 +105,17 @@ describe("contract: WxCC BYOC2 events", () => {
     assert.ok(records.some((r) => r.operation === "wxcc.task.ended" && r.outcome === "success"));
   });
 
-  test("task-message:appended (OUTBOUND) is ignored and never changes conversation state", () => {
+  test("task-message:appended (OUTBOUND) is accepted for customer delivery", async () => {
     const event = loadFixture("task-message-appended-outbound.json");
     const store = new ConversationStore();
     store.transitionToPending("room-d");
     store.transitionToOpen("room-d", "044ea619-a0ad-41a3-9ed9-c2563a9bd6b7");
     const before = store.get("room-d");
 
-    const records = captureLogs(() => processInboundWxccEvent({ conversationStore: store }, "evt-d", event));
+    await processInboundWxccEvent({ conversationStore: store }, "evt-d", event);
 
-    assert.deepEqual(store.get("room-d"), before);
-    assert.ok(records.some((r) => r.operation === "wxcc.event.direction" && r.outcome === "ignored"));
+    assert.equal(store.get("room-d")?.taskId, before?.taskId);
+    assert.equal(store.get("room-d")?.status, "open");
   });
 
   test("an event failing BYOC2 schema validation is rejected without changing state", () => {

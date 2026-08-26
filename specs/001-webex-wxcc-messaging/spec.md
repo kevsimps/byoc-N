@@ -85,10 +85,9 @@ they are ignored.
 
 **Acceptance Scenarios**:
 
-1. **Given** the conversation task is closed, **When** the first valid inbound message is
-   received, **Then** the middleware does not append to the closed task and sends exactly
-   `This chat has ended. Send another message to start a new chat.` without creating a task for
-   that message.
+1. **Given** an inbound `task:ended` event is received for the conversation, **Then** the
+   middleware marks the task closed and immediately sends exactly
+   `This chat has ended. Send another message to start a new chat.` to Webex.
 2. **Given** the previous conversation is closed and the end-of-chat notice was sent, **When**
    the user sends the next valid message, **Then** a new task is created for the new
    conversation.
@@ -155,15 +154,16 @@ verify one locally handled event; then test disconnect, mismatched pair, and rej
   equal to `displayName`.
 - **FR-006**: When a task is open, the service MUST append the message using the official task
   message contract and MUST NOT create a duplicate task.
-- **FR-007**: When a task is closed, the service MUST send a fixed short end-of-chat notice for
-  the first valid post-closure message, MUST NOT append that message to the closed task, and
-  MUST create a new task only for the next valid message.
+- **FR-007**: When an inbound `task:ended` event closes a task, the service MUST immediately send
+  the fixed short end-of-chat notice, MUST NOT append to the closed task, and MUST create a new
+  task for the next valid message.
 - **FR-008**: The service MUST validate every WxCC event against the official BYOC2 schema
   before processing it.
 - **FR-009**: The service MUST use `data.direction` to classify task lifecycle events and
   `data.messageDirection` to classify task-message events.
-- **FR-010**: The service MUST process only inbound WxCC events for task creation, task
-  appending, or Webex message ingest; outbound events MUST be ignored and MUST NOT be echoed.
+- **FR-010**: The service MUST process only inbound WxCC events for task creation and task
+  appending. Outbound lifecycle events MUST be ignored; an outbound task-message event containing
+  a valid customer-facing message MUST be delivered to Webex and MUST NOT be echoed to WxCC.
 - **FR-011**: The service MUST use the hook-to-socket bridge's configured pair ID and event
   envelope rules, including matching pair validation and bounded reconnect behavior.
 - **FR-012**: The bot MUST authenticate with a static token, and the WxCC service account MUST

@@ -13,7 +13,7 @@ const contractFixturesDir = path.join(here, "..", "contract", "fixtures");
 
 function testConfig(): Config {
   return {
-    webex: { botToken: "bot-token", apiRootUrl: "https://webexapis.com" },
+    webex: { botToken: "bot-token", botEmail: "bot@example.com", apiRootUrl: "https://webexapis.com" },
     wxcc: {
       apiRootUrl: "https://api.wxcc-us1.example.com",
       clientId: "client-id",
@@ -96,6 +96,7 @@ describe("integration: US2 append-to-open-task flow", () => {
           return new Response(JSON.stringify({ data: { id: "should-not-be-created" } }), {
             status: 201,
           });
+
         },
       },
     ]);
@@ -125,6 +126,56 @@ describe("integration: US2 append-to-open-task flow", () => {
     const state = conversationStore.get("room-open-1");
     assert.equal(state?.status, "open");
     assert.equal(state?.taskId, "existing-task-id");
+  });
+
+  test("opens a pending task from a sparse task:new acknowledgement, then appends the next Webex message", async () => {
+    const taskNew = loadJsonFile(
+      path.join(contractFixturesDir, "wxcc-byoc2-events", "task-new-sparse.json"),
+    ) as { data: { taskId: string } };
+    const messageFixture = loadJsonFile(
+      path.join(contractFixturesDir, "webex-messaging", "get-message-valid-text.json"),
+    );
+    const appendResponseFixture = loadJsonFile(
+      path.join(contractFixturesDir, "wxcc-task-message", "task-message-response.json"),
+    );
+    let appendCallCount = 0;
+
+    installFakeFetch([
+      {
+        pattern: /\/v1\/messages\//,
+        respond: () => new Response(JSON.stringify(messageFixture), { status: 200 }),
+      },
+      {
+        pattern: /\/v2\/tasks\/[^/]+\/messages$/,
+        respond: () => {
+          appendCallCount += 1;
+          return new Response(JSON.stringify(appendResponseFixture), { status: 202 });
+        },
+      },
+    ]);
+
+    const conversationStore = new ConversationStore();
+    conversationStore.transitionToPending("room-sparse");
+    conversationStore.recordProvisionalTaskId("room-sparse", taskNew.data.taskId);
+    processInboundWxccEvent({ conversationStore }, "bridge-task-new-sparse", taskNew);
+    assert.equal(conversationStore.get("room-sparse")?.status, "open");
+
+    await processInboundWebexEvent(
+      {
+        config: testConfig(),
+        conversationStore,
+        wxccAuth: fakeWxccAuth(),
+      },
+      "bridge-webex-follow-up",
+      {
+        resource: "messages",
+        event: "created",
+        data: { id: "msg-sparse-follow-up", roomId: "room-sparse" },
+      },
+    );
+
+    assert.equal(appendCallCount, 1);
+    assert.equal(conversationStore.get("room-sparse")?.taskId, taskNew.data.taskId);
   });
 
   test("a replayed webhook event produces zero additional append effects", async () => {
@@ -296,7 +347,7 @@ describe("integration: US2 inbound WxCC task-message lifecycle events", () => {
     assert.equal(record?.reason, "INVALID_CONTENT");
   });
 
-  test("ignores an outbound task-message:appended event", () => {
+  test("delivers an outbound task-message:appended event to Webex without calling WxCC", async () => {
     const event = loadJsonFile(
       path.join(contractFixturesDir, "wxcc-byoc2-events", "task-message-appended-outbound.json"),
     );
@@ -304,21 +355,28 @@ describe("integration: US2 inbound WxCC task-message lifecycle events", () => {
     conversationStore.transitionToPending("room-wx-3");
     conversationStore.transitionToOpen("room-wx-3", "044ea619-a0ad-41a3-9ed9-c2563a9bd6b7");
 
-    const originalWrite = process.stdout.write.bind(process.stdout);
-    const lines: string[] = [];
-    process.stdout.write = ((chunk: string) => {
-      lines.push(chunk.toString());
-      return true;
-    }) as typeof process.stdout.write;
+    const originalFetch = globalThis.fetch;
+    let fetchCallCount = 0;
+    globalThis.fetch = (async (url: string) => {
+      fetchCallCount += 1;
+      assert.match(url, /webexapis\.com\/v1\/messages$/);
+      return new Response(JSON.stringify({
+        id: "webex-outbound-1",
+        roomId: "room-wx-3",
+        text: "Outbound asset message",
+      }), { status: 200 });
+    }) as typeof fetch;
     try {
-      processInboundWxccEvent({ conversationStore }, "evt-wx-4", event);
+      await processInboundWxccEvent(
+        { conversationStore, config: testConfig() },
+        "evt-wx-4",
+        event,
+      );
     } finally {
-      process.stdout.write = originalWrite;
+      globalThis.fetch = originalFetch;
     }
 
-    const records = lines.map((line) => JSON.parse(line.trim()) as Record<string, unknown>);
-    const record = records.find((r) => r.operation === "wxcc.event.direction");
-    assert.ok(record, "expected a structured ignored-direction log");
-    assert.equal(record?.outcome, "ignored");
+    assert.equal(fetchCallCount, 1);
+    assert.equal(conversationStore.get("room-wx-3")?.status, "open");
   });
 });

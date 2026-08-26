@@ -83,6 +83,40 @@ events. Only inbound events mutate state or trigger Webex ingest. The bridge use
 pair-scoped socket and webhook paths in `docs/hook-to-socket-spec.md`, preserves FIFO per
 pair, and does not replay rejected events.
 
+## Decision: Use event-family-specific BYOC2 webhook shapes
+
+The supplied Webex webhook detail document `C:\Users\kevsimps\Downloads\webhooks-cc.md` is the
+authoritative shape source for the BYOC2 webhook events used by this lab. The published Contact
+Center OpenAPI file remains authoritative for task API request/response contracts. Each event
+family must be validated independently rather than through one shared required-field list.
+
+Confirmed families and rules:
+
+- `task:new`, `task:connect`, `task:connected`, and `task:ended` use the common task lifecycle
+  shape: `taskId`, `origin`, `destination`, `direction`, `channelType`, and integer
+  `createdTime`; `outboundType` is optional. `channel` is not listed for these events.
+- `task:failed` requires `taskId` and `createdTime`; `origin`, `destination`, `direction`,
+  `channelType`, `mediaMgr`, `reason`, `errorMessage`, and `failureType` are optional.
+- `task-message:appended` requires `taskId` and `messageDirection`; routing fields, `createdTime`,
+  `eventDetails`, and `channelParams` are optional.
+- `task-message:append-failed` requires `taskId` and `messageDirection`; routing fields,
+  `createdTime`, `channelParams`, `reason`, and `errorMessage` are optional.
+- Asset-level outbound `task-message:appended` events include `messageDirection: OUTBOUND` and
+  may include `senderType`, `senderId`, and attachment fields. These must be accepted for
+  direction filtering but never sent to Webex.
+- `comciscotimestamp` is documented as a string containing epoch milliseconds. `createdTime` is
+  documented as an integer where present. The boundary validator may accept the observed numeric
+  string representation for `createdTime` only if it rejects empty/non-numeric values.
+
+**Rationale**: A single overly broad required-field schema caused a valid `task:new` webhook to
+be rejected for missing `data.channel`, leaving the conversation permanently pending. Per-family
+schemas preserve strict validation of routing-critical fields without inventing requirements.
+
+**Alternatives considered**: Requiring every field shown in the richest representative example
+was rejected because examples cover different event sources and success/failure conditions, not a
+single universal contract. Treating the payload as unvalidated was rejected by Constitution I and
+FR-008.
+
 ## Deviations requiring record
 
 1. The lab guide links to older `/v1/...` WxCC documentation while the published contract

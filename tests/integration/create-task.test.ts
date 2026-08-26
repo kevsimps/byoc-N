@@ -12,7 +12,7 @@ const contractFixturesDir = path.join(here, "..", "contract", "fixtures");
 
 function testConfig(): Config {
   return {
-    webex: { botToken: "bot-token", apiRootUrl: "https://webexapis.com" },
+    webex: { botToken: "bot-token", botEmail: "bot@example.com", apiRootUrl: "https://webexapis.com" },
     wxcc: {
       apiRootUrl: "https://api.wxcc-us1.example.com",
       clientId: "client-id",

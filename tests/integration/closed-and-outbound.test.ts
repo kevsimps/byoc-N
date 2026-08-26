@@ -13,7 +13,7 @@ const contractFixturesDir = path.join(here, "..", "contract", "fixtures");
 
 function testConfig(): Config {
   return {
-    webex: { botToken: "bot-token", apiRootUrl: "https://webexapis.com" },
+    webex: { botToken: "bot-token", botEmail: "bot@example.com", apiRootUrl: "https://webexapis.com" },
     wxcc: {
       apiRootUrl: "https://api.wxcc-us1.example.com",
       clientId: "client-id",
@@ -162,9 +162,17 @@ describe("integration: US3 closed conversation and fresh task", () => {
 
 describe("integration: US3 outbound events are ignored", () => {
   test("an outbound task lifecycle event never sends a Webex message and does not mutate state", () => {
-    const event = loadJsonFile(
-      path.join(contractFixturesDir, "wxcc-byoc2-events", "task-message-appended-outbound.json"),
-    );
+    const event = {
+      ...(loadJsonFile(
+        path.join(contractFixturesDir, "wxcc-byoc2-events", "task-new-inbound.json"),
+      ) as Record<string, unknown>),
+      data: {
+        ...((loadJsonFile(
+          path.join(contractFixturesDir, "wxcc-byoc2-events", "task-new-inbound.json"),
+        ) as Record<string, unknown>).data as Record<string, unknown>),
+        direction: "OUTBOUND",
+      },
+    };
 
     let fetchCallCount = 0;
     globalThis.fetch = (async () => {

@@ -133,6 +133,20 @@ export async function processInboundWebexEvent(
     return;
   }
 
+  if (message.personEmail.toLowerCase() === deps.config.webex.botEmail.toLowerCase()) {
+    logEvent({
+      operation: "messaging.selfMessage",
+      outcome: "ignored",
+      conversationId,
+      messageId,
+      eventId,
+      reason: "message authored by configured Webex bot",
+    });
+    deps.conversationStore.markEventProcessed(conversationId, eventId);
+    deps.conversationStore.markMessageProcessed(conversationId, messageId);
+    return;
+  }
+
   const state = deps.conversationStore.getOrCreate(conversationId);
 
   if (state.status === "pending") {
@@ -181,9 +195,8 @@ export async function processInboundWebexEvent(
     return;
   }
 
-  // US3: a closed task does not receive the message; instead the fixed end-of-chat notice is
-  // sent exactly once, and the conversation moves to `noticeSent` so the *next* valid message
-  // creates a fresh task (FR-007, SC-006).
+  // A directly closed state is retained for retrying the end-of-chat notice if an ended-event
+  // delivery failed; once noticeSent, the next valid message creates a fresh task (FR-007).
   if (state.status === "closed") {
     try {
       await sendMessage({

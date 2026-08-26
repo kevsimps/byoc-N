@@ -39,7 +39,9 @@ and 1,000 message IDs per conversation for in-memory idempotency.
 **Constraints**: Text-only messaging; one process; no durable restart recovery; no invented
 DTO fields; secrets only from environment; root URL values use HTTPS with optional service
 subdomains but no paths, queries, or fragments; all event processing is structured-log
-observable.
+observable. BYOC2 webhook validation uses event-family-specific shapes from the supplied
+`C:\Users\kevsimps\Downloads\webhooks-cc.md` detail document; the published Contact Center
+OpenAPI file remains authoritative for task API requests and responses.
 
 **Scale/Scope**: One configured bridge pair and one middleware process for the lab; no
 multi-instance coordination, attachments, transcript retrieval, or non-text channels.
@@ -120,7 +122,8 @@ BYOC2 direction handling, and bridge lifecycle/retry constraints.
 - [data-model.md](./data-model.md) defines conversation state, message identity, task
   lifecycle, bridge envelopes, and idempotency records.
 - [contracts/](./contracts/) records validated request/response/event shapes for every external
-  service and the lab bridge.
+  service and the lab bridge. The WxCC BYOC2 artifact includes a per-event-family shape matrix,
+  conditional-field rules, and source limitations rather than assuming a single shared schema.
 - [quickstart.md](./quickstart.md) defines runnable validation scenarios and required
   configuration.
 
@@ -138,9 +141,28 @@ BYOC2 direction handling, and bridge lifecycle/retry constraints.
    query, or fragment; bridge websocket roots use the corresponding `wss://` origin.
 5. Completion requires targeted tests, configured checks, and zero moderate-or-higher npm
    audit findings.
+6. BYOC2 validation must include fixtures for each supported lifecycle and task-message event
+   family, including sparse `task:new`, failure events with nullable fields, and outbound asset
+   webhooks. Richer representative examples must not make contextual fields mandatory for event
+   families that omit them.
 
 ## Complexity Tracking
 
 No constitution violations are proposed. The in-memory map, schema validators, and bridge
 reconnect handling are concrete requirements of the lab feature rather than speculative
 abstractions.
+
+## Constitution Check — Phase 1 Re-evaluation
+
+- **API-First Specification**: PASS. Webhook sources and limitations are explicitly recorded;
+  API request/response contracts remain governed by the published OpenAPI files.
+- **Zero Known Vulnerabilities**: PASS with release gate. The reconciliation adds fixtures and
+  direct validation only; no dependency is introduced.
+- **Structured Observability**: PASS. Validation failures and ignored directions remain logged
+  with bridge and official event identifiers.
+- **POC Simplicity**: PASS. Event-family-specific field lists avoid adding a generic schema engine
+  or speculative abstraction.
+- **Secure Auth & Secret Hygiene**: PASS. No authentication or secret-handling behavior changes.
+
+Phase 9 implementation is required before runtime acceptance because the current validator's
+shared lifecycle assumptions do not match the observed sparse `task:new` webhook.

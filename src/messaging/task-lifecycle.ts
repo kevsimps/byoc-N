@@ -18,7 +18,7 @@ export interface TaskCreationAcceptedParams {
   eventId?: string;
 }
 
-/** Records a `201`-accepted create-task response as provisional (pending lifecycle ack). */
+/** Records an accepted create-task response as provisional (pending lifecycle ack). */
 export function recordTaskCreationAccepted(params: TaskCreationAcceptedParams): void {
   const { conversationStore, conversationId, taskId, messageId, eventId } = params;
   conversationStore.transitionToPending(conversationId);

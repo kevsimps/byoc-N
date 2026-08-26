@@ -166,6 +166,15 @@ exercise disconnect/reconnect, and verify only one handled matching event.
 - [X] T055 Use the official WxCC event `id` for inbound event idempotency while retaining the bridge event ID for correlation logging per FR-016 and the data-model Idempotency decision (partial)
 - [X] T056 Align Webex message, Webex people, and WxCC response validators and fixtures with the complete published response schemas, or document and test the explicitly accepted validation boundary per FR-019 and Constitution I (partial)
 
+## Phase 9: Webhook Contract Reconciliation
+
+- [X] T057 [P] Reconcile `contracts/wxcc-events-byoc2.md` against the supplied authoritative `C:\Users\kevsimps\Downloads\webhooks-cc.md` webhook detail source and the observed sparse `task:new` payload; record required, optional, nullable, and conditional fields by event family.
+- [X] T058 [P] Add representative and sparse fixtures for `task:new`, `task:connect`, `task:connected`, `task:ended`, `task:failed`, `task-message:appended`, and `task-message:append-failed`, including inbound subscription and outbound asset-webhook variants, under `tests/contract/fixtures/wxcc-byoc2-events/`.
+- [X] T059 [US3] Update `src/contracts/validator.ts` with independent event-family schemas matching `C:\Users\kevsimps\Downloads\webhooks-cc.md`; do not require lifecycle `data.channel`, allow optional/nullable failure fields and conditional `channelParams`, accept numeric epoch timestamps encoded as numbers or numeric strings, and reject empty/non-numeric values.
+- [X] T060 [US3] Update `src/messaging/wxcc-events.ts` to process every supported lifecycle event after family-specific validation while preserving inbound-only state mutation, official event-ID idempotency, and outbound suppression.
+- [X] T061 [US2] Add contract and integration tests in `tests/contract/wxcc-byoc2-events.test.ts` and `tests/integration/append-task-message.test.ts` proving a sparse lifecycle acknowledgement opens a pending task and the next valid Webex message appends to the confirmed task.
+- [X] T062 [P] Update `quickstart.md`, `research.md`, and the BYOC2 contract audit notes with the confirmed event-shape matrix, then run the targeted contract/integration suite and record the result.
+
 ---
 
 ## Dependencies & Execution Order
@@ -178,6 +187,9 @@ exercise disconnect/reconnect, and verify only one handled matching event.
   validated before any contract test or endpoint implementation in T016-T043.
 - **User Stories (Phases 3-6)**: Depend on Foundational completion.
 - **Polish (Phase 7)**: Depends on all desired user stories being complete.
+- **Webhook Contract Reconciliation (Phase 9)**: T057-T058 establish the source matrix and
+  fixtures; T059-T060 implement validation and routing; T061 verifies the pending-to-open-to-append
+  flow; T062 records the validated outcome. No runtime acceptance should proceed before T061 passes.
 
 ### User Story Dependencies
 
@@ -196,6 +208,8 @@ exercise disconnect/reconnect, and verify only one handled matching event.
 - US1, US2, US3, and US4 can be assigned to separate contributors after Phase 2, with integration
   wiring reconciled at checkpoints.
 - T046-T049 can run in parallel after story implementation.
+- T057 and T058 can run in parallel because they modify separate contract/documentation and fixture
+  files. T059 follows T057; T060 follows T059. T061 follows T059-T060. T062 follows T061.
 
 ## Parallel Example: User Story 1
 

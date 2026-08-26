@@ -1,0 +1,21 @@
+{
+  "specversion": "1.0",
+  "source": "/com/cisco/wxcc/subscription-sparse",
+  "comciscoorgid": "cb5901fb-ab66-4377-a7bc-5f0b21896952",
+  "comciscotimestamp": 1779785508649,
+  "datacontenttype": "application/json",
+  "id": "evt-task-message-appended-asset",
+  "type": "task-message:appended",
+  "data": {
+    "taskId": "044ea619-a0ad-41a3-9ed9-c2563a9bd6b7",
+    "messageDirection": "OUTBOUND",
+    "channelParams": {
+      "type": "text",
+      "message": {
+        "aliasId": "4690d7d9-b1a7-4e5b-9568-ca867a26eb49",
+        "text": "Outbound asset message",
+        "timestamp": 1779785508649
+      }
+    }
+  }
+}

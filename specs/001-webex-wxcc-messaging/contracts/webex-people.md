@@ -27,7 +27,9 @@ clarifies (rather than contradicts) the contract text above; no new deviation en
 `WEBEX_PERSON_SCHEMA` (`src/contracts/validator.ts`), which declares every property of the
 published `Person` resource (`id`, `emails`, `phoneNumbers`, `displayName`, `firstName`,
 `lastName`, `orgId`, `roles`, `status`, `type`, etc.) as an optional, type-checked field, plus
-`notFoundIds` on `WEBEX_PERSON_COLLECTION_SCHEMA`. The published `Person` schema declares no
+`notFoundIds` on `WEBEX_PERSON_COLLECTION_SCHEMA`. `notFoundIds` is accepted as either an array
+or `null` because the live Webex response can return `null` for this optional field. The published
+`Person` schema declares no
 `required` properties, so this validation only recognizes and type-checks the complete
 published shape; it does not weaken the stricter, already-approved DEV-002 application
 requirement (non-empty `emails[0]` and `displayName`) enforced immediately afterward in the same

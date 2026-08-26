@@ -13,6 +13,7 @@ import { validateHttpsRoot, validateWssRoot } from "./root-url.ts";
 
 export interface WebexConfig {
   botToken: string;
+  botEmail: string;
   apiRootUrl: string;
 }
 
@@ -65,6 +66,7 @@ export class ConfigValidationError extends Error {
 
 const REQUIRED_STRING_VARS = [
   "WEBEX_BOT_TOKEN",
+  "WEBEX_BOT_EMAIL",
   "WEBEX_API_ROOT_URL",
   "WXCC_API_ROOT_URL",
   "WXCC_CLIENT_ID",
@@ -205,6 +207,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     webex: {
       botToken: env.WEBEX_BOT_TOKEN as string,
+      botEmail: env.WEBEX_BOT_EMAIL as string,
       apiRootUrl: webexApiRootUrl,
     },
     wxcc: {
@@ -230,7 +233,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
 /** Canonical list of every required template variable, grouped by service. Used by config-template tests. */
 export const REQUIRED_ENV_VARS_BY_SERVICE = {
-  webex: ["WEBEX_BOT_TOKEN", "WEBEX_API_ROOT_URL"],
+  webex: ["WEBEX_BOT_TOKEN", "WEBEX_BOT_EMAIL", "WEBEX_API_ROOT_URL"],
   wxcc: [
     "WXCC_API_ROOT_URL",
     "WXCC_CLIENT_ID",

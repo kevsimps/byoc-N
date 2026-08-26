@@ -8,9 +8,9 @@
  * Every event is validated against the official BYOC2 envelope, including the complete nested
  * lifecycle or task-message `data` shape for its event family, before any business field is
  * read (FR-008). Direction is classified from `data.direction` for task lifecycle events and
- * `data.messageDirection` for task-message events (FR-009). Only `INBOUND` events mutate
- * conversation state or are logged as processed; `OUTBOUND` events are ignored for echo
- * detection and are never sent into the Webex conversation (FR-010).
+ * `data.messageDirection` for task-message events (FR-009). Inbound events mutate task state;
+ * outbound lifecycle events are ignored, while valid outbound task messages are delivered to
+ * Webex and never echoed back to WxCC (FR-010).
  *
  * Idempotency (FR-016, data-model.md "Idempotency"): inbound WxCC events are deduplicated using
  * the official BYOC2 event `id` field -- the stable identifier WxCC itself assigns to the event
@@ -22,9 +22,13 @@
 import { validateByoc2Event } from "../contracts/validator.ts";
 import type { ConversationStore } from "../state/conversation-store.ts";
 import { logEvent } from "../observability/logger.ts";
+import { END_OF_CHAT_NOTICE, sendMessage } from "../integrations/webex/messages.ts";
+import type { Config } from "../config/index.ts";
+import { recordNoticeFailed, recordNoticeSent } from "./task-lifecycle.ts";
 
 export interface WxccEventDeps {
   conversationStore: ConversationStore;
+  config?: Config;
 }
 
 interface Byoc2EventEnvelope {
@@ -36,6 +40,7 @@ interface Byoc2EventEnvelope {
     reason?: unknown;
     errorMessage?: unknown;
     channelParams?: { message?: { aliasId?: unknown } } | null;
+    messageDirection?: string;
   };
 }
 
@@ -60,11 +65,11 @@ function findConversationIdForTask(store: ConversationStore, taskId: string): st
  * validates (FR-016, data-model.md "Idempotency"). Returns without effect for outbound events,
  * unresolvable tasks, or events that fail BYOC2 validation.
  */
-export function processInboundWxccEvent(
+export async function processInboundWxccEvent(
   deps: WxccEventDeps,
   bridgeEventId: string,
   payload: unknown,
-): void {
+): Promise<void> {
   const validation = validateByoc2Event(payload);
   if (!validation.valid) {
     logEvent({
@@ -79,7 +84,7 @@ export function processInboundWxccEvent(
   const record = payload as Byoc2EventEnvelope;
   const eventId = record.id;
 
-  if (validation.direction === "OUTBOUND") {
+  if (validation.direction === "OUTBOUND" && record.type !== "task-message:appended") {
     logEvent({
       operation: "wxcc.event.direction",
       outcome: "ignored",
@@ -118,6 +123,50 @@ export function processInboundWxccEvent(
     return;
   }
 
+  if (validation.direction === "OUTBOUND" && record.type === "task-message:appended") {
+    const text = (record.data.channelParams?.message as { text?: unknown } | undefined)?.text;
+    if (!deps.config || typeof text !== "string" || text.trim().length === 0) {
+      logEvent({
+        operation: "webex.outboundMessage",
+        outcome: "rejected",
+        conversationId,
+        taskId,
+        eventId,
+        bridgeEventId,
+        reason: !deps.config ? "Webex configuration unavailable" : "missing non-empty text",
+      });
+    } else {
+      try {
+        await sendMessage({
+          apiRootUrl: deps.config.webex.apiRootUrl,
+          botToken: deps.config.webex.botToken,
+          roomId: conversationId,
+          text,
+        });
+        logEvent({
+          operation: "webex.outboundMessage",
+          outcome: "success",
+          conversationId,
+          taskId,
+          eventId,
+          bridgeEventId,
+        });
+      } catch (error) {
+        logEvent({
+          operation: "webex.outboundMessage",
+          outcome: "failure",
+          conversationId,
+          taskId,
+          eventId,
+          bridgeEventId,
+          error,
+        });
+      }
+    }
+    deps.conversationStore.markEventProcessed(conversationId, eventId);
+    return;
+  }
+
   switch (record.type) {
     case "task:new": {
       deps.conversationStore.transitionToOpen(conversationId, taskId);
@@ -152,8 +201,51 @@ export function processInboundWxccEvent(
     }
     case "task:ended": {
       deps.conversationStore.transitionToClosed(conversationId);
+      if (deps.config) {
+        try {
+          await sendMessage({
+            apiRootUrl: deps.config.webex.apiRootUrl,
+            botToken: deps.config.webex.botToken,
+            roomId: conversationId,
+            text: END_OF_CHAT_NOTICE,
+          });
+          deps.conversationStore.transitionToNoticeSent(conversationId);
+          recordNoticeSent({ conversationId, messageId: eventId, eventId: bridgeEventId });
+        } catch (error) {
+          logEvent({
+            operation: "webex.sendMessage",
+            outcome: "failure",
+            conversationId,
+            taskId,
+            eventId,
+            bridgeEventId,
+            error,
+            reason: "end-of-chat notice",
+          });
+          recordNoticeFailed({ conversationId, messageId: eventId, eventId: bridgeEventId, error });
+        }
+      } else {
+        recordNoticeFailed({
+          conversationId,
+          messageId: eventId,
+          eventId: bridgeEventId,
+          error: new Error("Webex configuration unavailable"),
+        });
+      }
       logEvent({
         operation: "wxcc.task.ended",
+        outcome: "success",
+        conversationId,
+        taskId,
+        eventId,
+        bridgeEventId,
+      });
+      break;
+    }
+    case "task:connect":
+    case "task:connected": {
+      logEvent({
+        operation: `wxcc.${record.type.replace(":", ".")}`,
         outcome: "success",
         conversationId,
         taskId,

@@ -35,6 +35,37 @@ describe("contracts/validator loadJsonFile + validateAgainstSchema", () => {
     assert.equal(result.valid, true, result.errors.join("; "));
   });
 
+  test("accepts a null notFoundIds value returned by Webex", () => {
+    const result = validateAgainstSchema(
+      { items: [], notFoundIds: null },
+      WEBEX_PERSON_COLLECTION_SCHEMA,
+    );
+    assert.equal(result.valid, true, result.errors.join("; "));
+  });
+
+  test("accepts string timestamp extensions emitted by the lab WxCC runtime", () => {
+    const event = {
+      id: "event-1",
+      specversion: "1.0",
+      type: "task:new",
+      source: "wxcc",
+      comciscoorgid: "org-1",
+      comciscotimestamp: "1779785508649",
+      datacontenttype: "application/json",
+      data: {
+        taskId: "task-1",
+        origin: "customer@example.com",
+        destination: "support@channel.biz",
+        direction: "INBOUND",
+        channel: "my-custom-channel",
+        channelType: "customMessaging",
+        createdTime: "1779785508649",
+      },
+    };
+    const result = validateByoc2Event(event);
+    assert.equal(result.valid, true, result.errors.join("; "));
+  });
+
   test("validates each Person item of the official person collection fixture", () => {
     const collection = loadJsonFile(
       path.join(fixturesDir, "webex-people", "person-collection-response.json"),

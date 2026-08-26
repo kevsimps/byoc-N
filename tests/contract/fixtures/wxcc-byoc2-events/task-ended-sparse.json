@@ -1,0 +1,17 @@
+{
+  "specversion": "1.0",
+  "source": "/com/cisco/wxcc/subscription-sparse",
+  "comciscoorgid": "cb5901fb-ab66-4377-a7bc-5f0b21896952",
+  "comciscotimestamp": 1779785508649,
+  "datacontenttype": "application/json",
+  "id": "evt-task-ended-sparse",
+  "type": "task:ended",
+  "data": {
+    "taskId": "044ea619-a0ad-41a3-9ed9-c2563a9bd6b7",
+    "origin": "customer@example.com",
+    "destination": "support@channel.biz",
+    "direction": "INBOUND",
+    "channelType": "customMessaging",
+    "createdTime": 1779785508649
+  }
+}

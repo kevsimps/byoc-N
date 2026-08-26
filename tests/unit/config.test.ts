@@ -6,6 +6,7 @@ import { validateHttpsRoot, validateWssRoot, RootUrlValidationError } from "../.
 function validEnv(overrides: Partial<NodeJS.ProcessEnv> = {}): NodeJS.ProcessEnv {
   return {
     WEBEX_BOT_TOKEN: "bot-secret-token-value",
+    WEBEX_BOT_EMAIL: "bot@example.com",
     WEBEX_API_ROOT_URL: "https://webexapis.com",
     WXCC_API_ROOT_URL: "https://api.wxcc-us1.example.com",
     WXCC_CLIENT_ID: "client-id-123",

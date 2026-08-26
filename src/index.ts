@@ -80,11 +80,11 @@ export async function bootstrap(): Promise<ServiceHandle> {
   );
 
   const inboundDeps = { config, conversationStore, wxccAuth };
-  const wxccEventDeps = { conversationStore };
+  const wxccEventDeps = { conversationStore, config };
 
   const handleInboundWebexEvent = (eventId: string, payload: unknown): Promise<void> =>
     processInboundWebexEvent(inboundDeps, eventId, payload);
-  const handleInboundWxccEvent = (eventId: string, payload: unknown): void =>
+  const handleInboundWxccEvent = (eventId: string, payload: unknown): Promise<void> =>
     processInboundWxccEvent(wxccEventDeps, eventId, payload);
 
   const bridgeSocket = new BridgeSocketClient({
@@ -96,7 +96,7 @@ export async function bootstrap(): Promise<ServiceHandle> {
     },
     onEnvelope: async (envelope: BridgeEventEnvelope) => {
       if (isWxccByoc2Event(envelope.payload)) {
-        handleInboundWxccEvent(envelope.eventId, envelope.payload);
+        await handleInboundWxccEvent(envelope.eventId, envelope.payload);
       } else {
         await handleInboundWebexEvent(envelope.eventId, envelope.payload);
       }

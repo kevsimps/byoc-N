@@ -12,7 +12,7 @@
  *   pending    -> open        inbound task:new
  *   pending    -> failed      inbound task:failed
  *   open       -> closed      inbound task:ended or equivalent closed lifecycle event
- *   closed     -> noticeSent  first valid post-closure message sends the fixed notice
+ *   closed     -> noticeSent  fixed notice delivered after closure
  *   noticeSent -> pending     next valid message creates a new task
  */
 
@@ -136,7 +136,7 @@ export class ConversationStore {
   }
 
   /**
-   * Records the task ID returned by an accepted (`201`) create-task response without changing
+   * Records the task ID returned by an accepted (`201`/`202`) create-task response without changing
    * `status`. The task remains provisional until the corresponding lifecycle event confirms or
    * fails it (see `transitionToOpen` / `transitionToFailed`).
    */

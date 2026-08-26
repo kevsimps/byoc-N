@@ -80,6 +80,27 @@ describe("contract: POST /v2/tasks", () => {
     );
   });
 
+  test("accepts the asynchronous 202 response returned by the lab WxCC service", async () => {
+    const responseFixture = loadJsonFile(path.join(fixturesDir, "create-task-response.json"));
+    const fakeFetch = (async () =>
+      new Response(JSON.stringify(responseFixture), { status: 202 })) as typeof fetch;
+
+    const taskId = await createTask({
+      apiRootUrl: "https://api.wxcc-us1.example.com",
+      accessToken: "wxcc-access-token",
+      channel: "my-custom-channel",
+      businessAddress: "support@channel.biz",
+      originId: "customer@example.com",
+      originName: "Customer Name",
+      messageId: "msg-202",
+      messageText: "hello",
+      messageTimestampMs: 0,
+      fetchImpl: fakeFetch,
+    });
+
+    assert.equal(taskId, "044ea619-a0ad-41a3-9ed9-c2563a9bd6b7");
+  });
+
   test("throws WxccTaskError when the 201 response body fails schema validation", async () => {
     const fakeFetch = (async () => new Response(JSON.stringify({ meta: {} }), { status: 201 })) as typeof fetch;
 
